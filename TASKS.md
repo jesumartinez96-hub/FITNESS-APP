@@ -41,28 +41,28 @@ Cada fase se ejecuta bajo el flujo obligatorio **Constructor → Auditor QA iOS*
 ## Fase 2 — Rutinas, Entrenamiento Activo a Una Mano, Temporizador iOS e Historial
 **Objetivo:** Permitir planificar rutinas y entrenar en el gimnasio con fluidez total a una mano, incluyendo series especiales, referencia "Anterior", notas, temporizador exacto inmune al bloqueo del iPhone y registro en el historial.
 
-- [ ] **2.1 Gestión Completa de Rutinas (`src/features/routines/`):**
-  - Crear, editar, duplicar y eliminar rutinas con confirmación.
+- [x] **2.1 Gestión Completa de Rutinas (`src/features/routines/`):**
+  - Crear, editar, duplicar y eliminar rutinas con confirmación (sin ningún límite de cantidad de rutinas ni de ejercicios).
   - Añadir ejercicios del catálogo a una rutina, configurar tiempo de descanso por ejercicio, notas y series objetivo (incluyendo tipo de serie).
-- [ ] **2.2 Entrenamiento Activo con Auto-Guardado Instantáneo (`src/features/workout/`):**
+- [x] **2.2 Entrenamiento Activo con Auto-Guardado Instantáneo (`src/features/workout/`):**
   - Iniciar entrenamiento desde cualquier rutina o iniciar **Entrenamiento Libre** vacío.
   - Añadir/quitar ejercicios sobre la marcha y editar **notas por ejercicio** visibles en tarjeta.
   - Mostrar columna **"Anterior"** consultando en tiempo real el último registro de cada ejercicio en `exerciseLogs`.
   - Controles táctiles grandes para peso (`kg`), repeticiones y check `✓` de serie completada.
-- [ ] **2.3 Captura Rápida de los 6 Tipos de Serie (Decisión 1A):**
+- [x] **2.3 Captura Rápida de los 6 Tipos de Serie (Decisión 1A):**
   - Selector táctil rápido de tipo de serie (`Normal`, `C`, `F`, `D`, `RP`, `MYO`).
-  - Flujo **Rest-Pause (`RP`) y Myo-Reps (`MYO`)**: peso único + serie inicial + botón rápido `+ Mini-serie` para chips de repeticiones adicionales (`12 + 4 + 3`).
+  - Flujo **Rest-Pause (`RP`) y Myo-Reps (`MYO`)**: peso único + serie inicial + botón rápido `+ Mini-serie` para chips de repeticiones adicionales (`10 + 4 + 3`).
   - Flujo **Dropset (`D`)**: despliegue limpio de sub-escalones peso + reps con botón `+ Bajada`.
-- [ ] **2.4 Temporizador de Descanso iOS y Screen Wake Lock (Decisión 4A):**
+- [x] **2.4 Temporizador de Descanso iOS y Screen Wake Lock (Decisión 4A):**
   - Auto-inicio al marcar `✓` con `targetEndTimeMs` basado en `Date.now()` y sincronización exacta tras `visibilitychange` (bloqueo/desbloqueo de iPhone).
   - Barra flotante inferior con progreso visual y botones **`-15s`**, **`+15s`** y **`Saltar`**.
   - Alerta visual destacada al terminar + doble pulso sonoro vía **Web Audio API** (con desbloqueo táctil en Safari) + vibración progresiva segura.
   - Integración de **Screen Wake Lock** activo por defecto durante el entreno con interruptor en cabecera y reconexión al volver a primer plano.
-- [ ] **2.5 Finalización Transaccional y Pantalla de Historial (`src/features/history/`):**
+- [x] **2.5 Finalización Transaccional y Pantalla de Historial (`src/features/history/`):**
   - Guardado atómico al finalizar entrenamiento (`workouts` + `exerciseLogs` + `routines.lastPerformedAt` + limpieza de `activeWorkout`) con resumen de sesión.
-  - Pestaña de **Historial** con tarjetas de entrenamientos realizados (fecha, duración, volumen efectivo, series y ejercicios), vista de detalle y eliminación segura con confirmación.
-- [ ] **2.6 Compuerta Auditor QA iOS — Fase 2:**
-  - Suite Vitest + pruebas E2E WebKit (`390×844`) verificando: creación de rutina, registro de los 6 tipos de serie, persistencia del entreno activo tras recargar a mitad de sesión, precisión del temporizador por timestamp, visualización de `"Anterior"` en el segundo entreno y cero errores de consola.
+  - Pestaña de **Historial** con tarjetas de entrenamientos realizados (fecha, duración, volumen efectivo, series y ejercicios), vista de detalle con insignias PR y eliminación segura con confirmación.
+- [x] **2.6 Compuerta Auditor QA iOS — Fase 2:**
+  - Suite Vitest (`16/16`) + pruebas E2E WebKit (`390×844`) verificando: creación de rutina sin límites, registro de los 6 tipos de serie, persistencia del entreno activo tras recargar a mitad de sesión, precisión del temporizador por timestamp, visualización de `"Anterior"` en el segundo entreno, funcionamiento offline y cero errores de consola.
 
 ---
 

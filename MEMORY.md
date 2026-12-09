@@ -1,12 +1,12 @@
 # MEMORY.md — Memoria Viva del Proyecto
 
 ## 1. Estado Actual del Proyecto
-- **Fase activa:** **Fase 1 completada y aprobada al 100 % por el Auditor QA iOS**.
+- **Fase activa:** **Fase 2 completada y aprobada al 100 % por el Auditor QA iOS**.
 - **Estado de calidad verificado:**
-  - `npm run build` (`tsc -b && vite build`): **0 errores**, rutas relativas `./` verificadas en `dist/index.html` y `dist/manifest.webmanifest`, precache Workbox activo (`14` recursos).
-  - `npm run test` (Vitest): **14/14 tests en verde** (motor matemático Epley, series especiales, detector de PRs, volumen mensual, backup JSON y persistencia Dexie con `fake-indexeddb`).
-  - `npm run test:e2e` (Playwright WebKit `390×844 @3x`): **100 % en verde**, 0 errores de consola, inputs `>= 16px`, botones `>= 44px`, persistencia IndexedDB tras recarga y funcionamiento 100 % offline verificado.
-- **Próximo hito:** **Fase 2** — Gestión de Rutinas, Entrenamiento Activo a una mano (6 tipos de serie + columna «Anterior» + notas), Temporizador de descanso exacto por timestamp + Web Audio API + Screen Wake Lock e Historial de sesiones.
+  - `npm run build` (`tsc -b && vite build`): **0 errores**, rutas relativas `./` verificadas, precache Workbox activo (`14` recursos).
+  - `npm run test` (Vitest): **16/16 tests en verde** (dominio matemático, rutinas ilimitadas, ciclo transaccional de entrenamiento activo a historial, referencia `"Anterior"` y eliminación atómica).
+  - `npm run test:e2e` (Playwright WebKit `390×844 @3x`): **2/2 suites E2E en verde** (`Fase 1` + `Fase 2`), 0 errores de consola, inputs `>= 16px` con soporte de coma decimal española en vivo (`"82,5"`), los 6 tipos de serie operativos, persistencia a mitad de entreno tras `page.reload()`, columna `"Anterior"`, insignias PR y modo 100 % offline.
+- **Próximo hito:** **Fase 3** — Pestaña completa de **Progreso y Analítica**: tarjetas de Récords Personales por ejercicio, **Gráfica interactiva de evolución de 1RM estimado (Epley)** y **Gráfica de Volumen Mensual** (tonelaje `kg`, sesiones y series efectivas, excluyendo siempre calentamiento).
 
 ---
 
@@ -27,8 +27,8 @@
 
 ### ADR-001: UX y Modelo de Series Especiales (Rest-Pause, Myo-Reps y Dropset)
 - **Decisión (Respuesta 1A):**
-  - **Rest-Pause (`RP`) y Myo-Reps (`MYO`):** Se registran con un **único campo de peso (`kg`)** y un tramo principal de repeticiones seguido de chips rápidos de mini-series en la misma tarjeta (`ej. 80 kg → 12 + 4 + 3`), optimizando el uso a una sola mano en el gimnasio.
-  - **Dropset (`D`):** Se registra desplegando **sub-escalones** debajo de la serie, donde cada bajada tiene su propio peso y repeticiones (`ej. 80 kg × 10 → 60 kg × 8 → 45 kg × 10`).
+  - **Rest-Pause (`RP`) y Myo-Reps (`MYO`):** Se registran con un **único campo de peso (`kg`)** y un tramo principal de repeticiones seguido de chips rápidos de mini-series en la misma tarjeta (`ej. 80 kg → 10 + 4 + 3`), optimizando el uso a una sola mano en el gimnasio.
+  - **Dropset (`D`):** Se registra desplegando **sub-escalones** debajo de la serie, donde cada bajada tiene su propio peso y repeticiones (`ej. 70 kg × 10 → 55 kg × 10`).
 
 ### ADR-002: Fórmula de 1RM Estimado y Exclusión de Series de Calentamiento
 - **Decisión (Respuesta 2A):**
@@ -42,7 +42,7 @@
 
 ### ADR-004: Temporizador de Descanso Auto-iniciado y Screen Wake Lock
 - **Decisión (Respuesta 4A):**
-  - Al marcar el check `✓` de una serie completada, el temporizador **arranque automáticamente** con el descanso configurado para ese ejercicio.
+  - Al marcar el check `✓` de una serie completada, el temporizador **arranca automáticamente** con el descanso configurado para ese ejercicio.
   - Se muestra en una barra inferior flotante con controles grandes **`-15s`**, **`+15s`** y **`Saltar`**, calculado siempre contra `targetEndTimeMs` (`Date.now()`).
   - La opción de **mantener pantalla encendida (Screen Wake Lock)** se activa por defecto al iniciar un entrenamiento activo, con control visible para alternarla.
 
@@ -54,17 +54,21 @@
 - **Decisión Técnica:**
   - Además de guardar el entrenamiento completo en `workouts`, al finalizar un entreno se escribe en una misma transacción atómica un registro por ejercicio en `exerciseLogs` indexado por `[exerciseId+performedAt]`. Esto garantiza tiempos de respuesta `< 5 ms` al mostrar la columna **"Anterior"** y al renderizar gráficas de 1RM incluso tras años de historial local.
 
+### ADR-007: Cero Límites de Uso / Ausencia Total de Restricciones Freemium
+- **Decisión (Requisito explícito del usuario):**
+  - A diferencia de versiones gratuitas de apps comerciales (que limitan a 4 rutinas, pocos ejercicios propios o 3 meses de gráficas), esta PWA **no impone ningún límite artificial**: número ilimitado de rutinas, ejercicios personalizados ilimitados, ejercicios por rutina ilimitados, series/mini-series/escalones ilimitados e historial/analítica sin caducidad temporal.
+
 ---
 
 ## 4. Peculiaridades de Safari iOS / WebKit Contempladas y Resueltas
-1. **Congelación de temporizadores al bloquear el iPhone:** Resuelto por diseño usando `targetEndTimeMs` persistido en `activeWorkout` (IndexedDB) + recálculo inmediato al dispararse `document.addEventListener('visibilitychange', ...)`.
-2. **Bloqueo de sonido Web Audio API sin interacción previa:** Se implementará un `unlockAudioContext()` silencioso ligado al primer evento `pointerdown`/`touchend` del entrenamiento para que el aviso acústico al llegar a `00:00` suene de forma fiable.
-3. **Ausencia de `navigator.vibrate` en iOS Safari:** Encapsulado mediante detección de soporte (`typeof navigator.vibrate === 'function'`) complementado con sonido claro de doble pulso y banner visual destacado de alto contraste.
-4. **Liberación automática de Screen Wake Lock al cambiar de app:** Safari iOS suelta el `WakeLockSentinel` al minimizar o bloquear; se re-solicitará automáticamente al volver a `document.visibilityState === 'visible'` mientras exista un entrenamiento activo.
-5. **Zoom automático molesto al tocar campos de texto:** Verificado en WebKit (`390×844`) que todos los inputs, selects y textareas tienen `font-size >= 16px`.
-6. **Teclado decimal español en iOS (coma `,` en lugar de punto `.`):** Implementado y testeado en `parseWeightInputKg` (`"82,5"` y `"1,25"` se normalizan con precisión).
-7. **Contexto seguro de Service Worker y servidor `vite preview` en WebKit E2E:** Vite 6 cierra `vite preview` al detectar EOF en `stdin` si no recibe `CI=1`; además WebKit requiere origen `http://localhost` (y limpieza de variables `HTTP_PROXY`) para registrar y activar Service Workers en pruebas locales offline. Resuelto en `playwright.config.ts`.
-8. **Feedback táctil instantáneo en píldoras de selección en WebKit:** Eliminada la transición CSS de color en selectores de descanso y filtros de catálogo para que el cambio de estado al toque en iOS sea inmediato sin estado visual intermedio.
+1. **Congelación de temporizadores al bloquear el iPhone:** Implementado en `RestTimerBar` y `ActiveWorkoutView` usando `targetEndTimeMs` persistido en `activeWorkout` (IndexedDB) + recálculo inmediato en `visibilitychange` y `focus`.
+2. **Bloqueo de sonido Web Audio API sin interacción previa:** Implementado `unlockAudioForIOS()` reproduciendo un frame silencioso en el primer toque de serie/inicio, y doble pulso sintetizado (`880 Hz` + `1174.66 Hz`) en `audioAlert.ts`.
+3. **Ausencia de `navigator.vibrate` en iOS Safari:** Encapsulado en `triggerRestFinishedAlert` con `typeof navigator.vibrate === 'function'` + banner visual esmeralda de alto contraste.
+4. **Liberación automática de Screen Wake Lock al cambiar de app:** Implementado `syncScreenWakeLock` en `wakeLock.ts` con reconexión automática al volver a `document.visibilityState === 'visible'`.
+5. **Zoom automático molesto al tocar campos de texto:** Verificado en WebKit (`390×844`) que todos los inputs, selects y textareas de rutinas y entreno activo mantienen `font-size >= 16px`.
+6. **Conservación de coma decimal intermedia mientras se teclea en iOS (`"82,"` → `"82,5"`):** Implementado estado local de edición en `DecimalKgInput` que conserva el separador decimal pendiente sin saltos de cursor mientras guarda cada número válido en IndexedDB.
+7. **Contexto seguro de Service Worker y servidor `vite preview` en WebKit E2E:** Resuelto en `playwright.config.ts` mediante `CI=1` y origen `http://localhost`.
+8. **Feedback táctil instantáneo en píldoras de selección en WebKit:** Sin retardos de transición CSS al cambiar filtros o descansos.
 
 ---
 
@@ -73,5 +77,9 @@
   - Ejecutada auditoría real del entorno (Paso 0.1), micro-entrevista (Paso 0.2: `1A, 2A, 3A, 4A, 5B`), instalación de Node.js `v26.14.0` + `npm 11.21.3` y creación de los 5 documentos fundacionales.
 - **2026-12-09 (Sesión 2 — Fase 1):**
   - Inicializado proyecto PWA (`Vite 6 + React 19 + TypeScript strict + Tailwind v4 + Dexie 4 + vite-plugin-pwa`) con rutas relativas `./` e iconos PNG reales para iOS.
-  - Implementado motor matemático completo (`src/domain/`) y persistencia Dexie con 58 ejercicios iniciales en español (`src/db/`), con `14/14` tests unitarios en Vitest.
-  - Construida interfaz oscura estilo Hevy (`AppShell`, `ExercisesCatalogView`, `ExerciseFormModal`) y superada auditoría integral **Auditor QA iOS** en motor Safari WebKit (`390×844`) incluyendo prueba de recarga 100 % offline.
+  - Implementado motor matemático completo (`src/domain/`) y persistencia Dexie con 58 ejercicios iniciales en español (`src/db/`), con `14/14` tests unitarios en Vitest y auditoría WebKit `390×844` offline superada.
+- **2026-12-09 (Sesión 3 — Fase 2):**
+  - Implementado gestor completo de **Rutinas ilimitadas** (crear, editar, reordenar, duplicar, borrar) y **Entrenamiento Activo** (libre o desde rutina) con auto-guardado instantáneo en IndexedDB, columna **«Anterior»** e hidratación en 1 toque.
+  - Construida captura táctil a una mano de los **6 tipos de serie** (`Normal`, `Calentamiento`, `Fallo`, `Dropset` con sub-escalones, `Rest-Pause` y `Myo-Reps` con peso único + chips de mini-series).
+  - Integrado **Temporizador de descanso exacto por timestamp** (`-15s / +15s / Saltar`), sonido Web Audio API desbloqueado para Safari iOS, **Screen Wake Lock** activo por defecto y pestaña completa de **Historial** con insignias de PRs (`🏆`).
+  - Superada compuerta del **Auditor QA iOS** (`16/16` tests Vitest + `2/2` suites Playwright WebKit `390×844` incluyendo recarga a mitad de sesión y modo 100 % offline).

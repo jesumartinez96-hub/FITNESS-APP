@@ -1,0 +1,184 @@
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { formatPreviousSetReference } from '../../domain/formulas';
+import { createRoutineSetTemplate } from '../../domain/setFactories';
+import { HevyLocalPWA_DB } from '../database';
+import {
+  createRoutine,
+  deleteRoutine,
+  duplicateRoutine,
+  listRoutines
+} from '../repositories/routineRepository';
+import {
+  deleteFinishedWorkout,
+  finishActiveWorkout,
+  getLatestExerciseLog,
+  listFinishedWorkouts,
+  saveActiveWorkout,
+  startEmptyWorkout,
+  startWorkoutFromRoutine
+} from '../repositories/workoutRepository';
+import { ensureDatabaseSeeded } from '../seedExercises';
+
+describe('Rutinas ilimitadas y ciclo transaccional de Entrenamiento Activo -> Historial', () => {
+  let testDb: HevyLocalPWA_DB;
+
+  beforeEach(async () => {
+    testDb = new HevyLocalPWA_DB(`TestWorkoutDB_${crypto.randomUUID()}`);
+    await ensureDatabaseSeeded(testDb);
+  });
+
+  afterEach(async () => {
+    await testDb.delete();
+  });
+
+  it('permite crear más de 12 rutinas sin ningún límite de uso freemium y duplicarlas', async () => {
+    for (let i = 1; i <= 12; i++) {
+      await createRoutine(
+        {
+          name: `Rutina Fuerza #${i}`,
+          exercises: [
+            {
+              id: `item_${i}`,
+              exerciseId: 'ex_press_banca_barra',
+              restSeconds: 120,
+              notes: '',
+              sets: [createRoutineSetTemplate('normal'), createRoutineSetTemplate('failure')]
+            }
+          ]
+        },
+        testDb
+      );
+    }
+
+    const all = await listRoutines(testDb);
+    expect(all).toHaveLength(12);
+
+    const duplicated = await duplicateRoutine(all[0]!.id, testDb);
+    expect(duplicated.name).toContain('(Copia)');
+
+    const afterDup = await listRoutines(testDb);
+    expect(afterDup).toHaveLength(13);
+
+    await deleteRoutine(duplicated.id, testDb);
+    expect(await listRoutines(testDb)).toHaveLength(12);
+  });
+
+  it('guarda entreno con los 6 tipos de serie, excluye calentamiento, recupera "Anterior" y detecta PRs en la 2ª sesión', async () => {
+    const routine = await createRoutine(
+      {
+        name: 'Empuje A',
+        exercises: [
+          {
+            id: 'ri_1',
+            exerciseId: 'ex_press_banca_barra',
+            restSeconds: 120,
+            notes: 'Retracción escapular',
+            sets: [
+              createRoutineSetTemplate('warmup'),
+              createRoutineSetTemplate('normal'),
+              createRoutineSetTemplate('rest_pause'),
+              createRoutineSetTemplate('dropset')
+            ]
+          }
+        ]
+      },
+      testDb
+    );
+
+    // Sesión 1 desde rutina
+    const active1 = await startWorkoutFromRoutine(routine.id, testDb);
+    expect(active1.wakeLockEnabled).toBe(true);
+    const block1 = active1.exercises[0]!;
+
+    // 1. Calentamiento: 50 kg x 10 (500 kg ignorados del volumen efectivo)
+    block1.sets[0] = {
+      ...block1.sets[0]!,
+      weightKg: 50,
+      reps: 10,
+      completed: true
+    };
+    // 2. Normal: 80 kg x 8 (vol = 640, 1RM = 101.33)
+    block1.sets[1] = {
+      ...block1.sets[1]!,
+      weightKg: 80,
+      reps: 8,
+      completed: true
+    };
+    // 3. Rest-Pause: 80 kg x 8 + 3 + 2 (vol = 80 * 13 = 1040, 1RM solo sobre 80x8 = 101.33)
+    block1.sets[2] = {
+      ...block1.sets[2]!,
+      weightKg: 80,
+      reps: 8,
+      miniSetsReps: [3, 2, null],
+      completed: true
+    };
+    // 4. Dropset: 70x10 -> 55x10 (vol = 700 + 550 = 1250, 1RM = 93.33)
+    block1.sets[3] = {
+      ...block1.sets[3]!,
+      drops: [
+        { id: 'd1', weightKg: 70, reps: 10 },
+        { id: 'd2', weightKg: 55, reps: 10 }
+      ],
+      completed: true
+    };
+
+    await saveActiveWorkout(active1, testDb);
+    const finished1 = await finishActiveWorkout(active1.startedAt + 2400_000, testDb);
+
+    // El entreno activo se limpia tras finalizar
+    expect(await testDb.activeWorkout.get('current')).toBeUndefined();
+    // 3 series efectivas (calentamiento excluido), volumen = 640 + 1040 + 1250 = 2930 kg
+    expect(finished1.effectiveSetsCount).toBe(3);
+    expect(finished1.totalVolumeKg).toBe(2930);
+    expect(finished1.prsCount).toBe(0); // Primera sesión establece línea base
+
+    // Comprobar que "Anterior" devuelve exactamente las series de la Sesión 1
+    const lastLog = await getLatestExerciseLog('ex_press_banca_barra', testDb);
+    expect(lastLog).toBeDefined();
+    expect(formatPreviousSetReference(lastLog?.sets[0])).toBe('50 kg × 10');
+    expect(formatPreviousSetReference(lastLog?.sets[2])).toBe('80 kg × 8+3+2');
+    expect(formatPreviousSetReference(lastLog?.sets[3])).toBe('70×10 → 55×10');
+
+    // Sesión 2 libre batiendo récord con serie al Fallo y Myo-Reps
+    const active2 = await startEmptyWorkout('Empuje Libre', testDb);
+    active2.exercises.push({
+      id: 'b2',
+      exerciseId: 'ex_press_banca_barra',
+      restSeconds: 120,
+      notes: '',
+      sets: [
+        {
+          id: 's_fail',
+          type: 'failure',
+          weightKg: 85,
+          reps: 9,
+          completed: true
+        },
+        {
+          id: 's_myo',
+          type: 'myo_reps',
+          weightKg: 70,
+          reps: 14,
+          miniSetsReps: [5, 5, 4],
+          completed: true
+        }
+      ]
+    });
+
+    await saveActiveWorkout(active2, testDb);
+    const finished2 = await finishActiveWorkout(active2.startedAt + 1800_000, testDb);
+
+    // 85x9 supera peso (85 > 80) y 1RM (110.5 > 101.33); Myo-Reps 70*(14+5+5+4)=1960 supera volumen de serie (1960 > 1250)
+    expect(finished2.prsCount).toBe(3);
+
+    const history = await listFinishedWorkouts(testDb);
+    expect(history).toHaveLength(2);
+
+    // Eliminar sesión 2 limpia también su exerciseLog de forma transaccional
+    await deleteFinishedWorkout(finished2.id, testDb);
+    expect(await listFinishedWorkouts(testDb)).toHaveLength(1);
+    const restoredLastLog = await getLatestExerciseLog('ex_press_banca_barra', testDb);
+    expect(restoredLastLog?.workoutId).toBe(finished1.id);
+  });
+});

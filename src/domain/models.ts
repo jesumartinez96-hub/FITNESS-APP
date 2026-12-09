@@ -94,7 +94,7 @@ export interface PerformedSet {
   type: SetType;
   weightKg: number | null;
   reps: number | null;
-  miniSetsReps?: number[];
+  miniSetsReps?: Array<number | null>;
   drops?: DropsetStep[];
   completed: boolean;
   completedAt?: number;

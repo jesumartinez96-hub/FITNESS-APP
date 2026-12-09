@@ -144,7 +144,7 @@ export function calculateSetVolumeKg(set: PerformedSet): number {
 
   if (set.type === 'rest_pause' || set.type === 'myo_reps') {
     const extraMiniReps = (set.miniSetsReps ?? [])
-      .filter((r) => typeof r === 'number' && Number.isFinite(r) && r > 0)
+      .filter((r): r is number => typeof r === 'number' && Number.isFinite(r) && r > 0)
       .reduce((acc, r) => acc + r, 0);
     return set.weightKg! * (set.reps! + extraMiniReps);
   }
@@ -198,7 +198,9 @@ export function formatPreviousSetReference(set: PerformedSet | undefined): strin
   }
 
   if (set.type === 'rest_pause' || set.type === 'myo_reps') {
-    const validMini = (set.miniSetsReps ?? []).filter((r) => Number.isFinite(r) && r > 0);
+    const validMini = (set.miniSetsReps ?? []).filter(
+      (r): r is number => typeof r === 'number' && Number.isFinite(r) && r > 0
+    );
     const allReps = [set.reps, ...validMini].join('+');
     return `${formatWeightKg(set.weightKg)} kg × ${allReps}`;
   }

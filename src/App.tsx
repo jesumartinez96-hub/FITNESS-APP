@@ -7,7 +7,7 @@ import {
 } from './services/pwaStorage';
 
 export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<AppTabId>('ejercicios');
+  const [activeTab, setActiveTab] = useState<AppTabId>('entrenar');
   const [isDbReady, setIsDbReady] = useState(false);
   const [initError, setInitError] = useState<string | null>(null);
   const [storageStatus, setStorageStatus] = useState<PersistentStorageStatus>({

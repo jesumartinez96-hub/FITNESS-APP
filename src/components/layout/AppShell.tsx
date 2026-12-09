@@ -4,7 +4,6 @@ import {
   Clock,
   Database,
   Dumbbell,
-  ListChecks,
   Play,
   ShieldCheck,
   WifiOff
@@ -12,9 +11,16 @@ import {
 import React from 'react';
 import { db } from '../../db/database';
 import { ExercisesCatalogView } from '../../features/exercises/ExercisesCatalogView';
+import { HistoryView } from '../../features/history/HistoryView';
+import { TrainingHubView } from '../../features/routines/TrainingHubView';
 import type { PersistentStorageStatus } from '../../services/pwaStorage';
 
-export type AppTabId = 'entrenar' | 'ejercicios' | 'historial' | 'progreso' | 'datos';
+export type AppTabId =
+  | 'entrenar'
+  | 'ejercicios'
+  | 'historial'
+  | 'progreso'
+  | 'datos';
 
 interface AppShellProps {
   activeTab: AppTabId;
@@ -39,6 +45,11 @@ export const AppShell: React.FC<AppShellProps> = ({
   onSelectTab,
   storageStatus
 }) => {
+  const activeWorkout = useLiveQuery(
+    async () => db.activeWorkout.get('current'),
+    []
+  );
+
   const counts = useLiveQuery(
     async () => {
       const allExercises = await db.exercises.toArray();
@@ -76,87 +87,33 @@ export const AppShell: React.FC<AppShellProps> = ({
             </span>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-400">
-            <WifiOff className="h-3 w-3 text-emerald-400" />
-            <span>100% Local · kg</span>
-          </span>
+          {activeWorkout && activeTab !== 'entrenar' ? (
+            <button
+              type="button"
+              onClick={() => onSelectTab('entrenar')}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300"
+            >
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              <span>Volver al entreno</span>
+            </button>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-400">
+              <WifiOff className="h-3 w-3 text-emerald-400" />
+              <span>100% Local · kg</span>
+            </span>
+          )}
         </div>
       </header>
 
       {/* Contenedor principal con margen seguro inferior para navegación */}
       <main className="mx-auto w-full max-w-lg px-4 pt-4 pb-nav-safe">
+        {activeTab === 'entrenar' && (
+          <TrainingHubView onOpenHistory={() => onSelectTab('historial')} />
+        )}
+
         {activeTab === 'ejercicios' && <ExercisesCatalogView />}
 
-        {activeTab === 'entrenar' && (
-          <section aria-label="Panel de entrenamiento" className="space-y-4">
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-zinc-100">
-                Entrenamiento
-              </h1>
-              <p className="text-sm text-zinc-400">
-                Preparado para registrar tus sesiones de fuerza sin conexión
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-900/90 p-5">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600/20 text-blue-400">
-                  <ListChecks className="h-6 w-6" />
-                </div>
-                <div>
-                  <h2 className="text-base font-bold text-zinc-100">
-                    Catálogo listo ({counts.totalExercises} ejercicios)
-                  </h2>
-                  <p className="text-xs text-zinc-400">
-                    {counts.customExercises} ejercicios propios guardados en este iPhone
-                  </p>
-                </div>
-              </div>
-
-              <p className="mt-3 text-sm leading-relaxed text-zinc-300">
-                Revisa tus ejercicios, añade variantes personalizadas o deja listas tus
-                notas técnicas de altura de asiento y tiempos de descanso.
-              </p>
-
-              <button
-                type="button"
-                onClick={() => onSelectTab('ejercicios')}
-                className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-base font-semibold text-white shadow-lg shadow-blue-600/20 active:bg-blue-700"
-              >
-                <Dumbbell className="h-5 w-5" />
-                <span>Abrir catálogo de ejercicios</span>
-              </button>
-            </div>
-
-            <div className="rounded-2xl border border-zinc-800/70 bg-zinc-900/40 p-4 text-sm text-zinc-400">
-              <p className="font-semibold text-zinc-200">
-                Próximo módulo: Rutinas y Entreno Activo
-              </p>
-              <p className="mt-1 text-xs leading-relaxed">
-                Soportará series Normales, Calentamiento, Fallo, Dropset, Rest-Pause y
-                Myo-Reps con referencia «Anterior» y temporizador exacto.
-              </p>
-            </div>
-          </section>
-        )}
-
-        {activeTab === 'historial' && (
-          <section aria-label="Historial de sesiones" className="space-y-4">
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-100">
-              Historial
-            </h1>
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-6 text-center">
-              <Clock className="mx-auto mb-3 h-8 w-8 text-zinc-500" />
-              <p className="text-base font-semibold text-zinc-200">
-                Aún no hay entrenamientos finalizados
-              </p>
-              <p className="mt-1 text-sm text-zinc-400">
-                Aquí aparecerán todas tus sesiones completadas con duración, series
-                efectivas, tonelaje en kg y récords logrados.
-              </p>
-            </div>
-          </section>
-        )}
+        {activeTab === 'historial' && <HistoryView />}
 
         {activeTab === 'progreso' && (
           <section aria-label="Progreso y analítica" className="space-y-4">
@@ -192,7 +149,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     Base de datos IndexedDB activa
                   </h2>
                   <p className="text-xs text-zinc-400">
-                    100% privada en tu dispositivo · Sin cuentas ni servidores
+                    100% privada en tu dispositivo · Sin cuentas ni límites
                   </p>
                 </div>
               </div>
@@ -205,8 +162,20 @@ export const AppShell: React.FC<AppShellProps> = ({
                   </div>
                 </div>
                 <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
-                  <div className="text-xs text-zinc-400">Ejercicios propios</div>
+                  <div className="text-xs text-zinc-400">Rutinas guardadas</div>
                   <div className="mt-0.5 text-lg font-bold tabular-nums text-blue-400">
+                    {counts.routinesCount}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
+                  <div className="text-xs text-zinc-400">Entrenamientos</div>
+                  <div className="mt-0.5 text-lg font-bold tabular-nums text-emerald-400">
+                    {counts.workoutsCount}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
+                  <div className="text-xs text-zinc-400">Ejercicios propios</div>
+                  <div className="mt-0.5 text-lg font-bold tabular-nums text-zinc-100">
                     {counts.customExercises}
                   </div>
                 </div>
@@ -235,6 +204,8 @@ export const AppShell: React.FC<AppShellProps> = ({
         <div className="mx-auto grid max-w-lg grid-cols-5 px-1 pt-1">
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
             const isActive = activeTab === id;
+            const hasLiveDot = id === 'entrenar' && Boolean(activeWorkout);
+
             return (
               <button
                 key={id}
@@ -242,17 +213,22 @@ export const AppShell: React.FC<AppShellProps> = ({
                 data-testid={`nav-${id}`}
                 onClick={() => onSelectTab(id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-medium transition-colors ${
+                className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-medium ${
                   isActive
                     ? 'text-blue-400'
                     : 'text-zinc-400 active:text-zinc-200'
                 }`}
               >
-                <Icon
-                  className={`h-5 w-5 ${
-                    isActive ? 'stroke-[2.4] text-blue-400' : 'stroke-[1.9]'
-                  }`}
-                />
+                <div className="relative">
+                  <Icon
+                    className={`h-5 w-5 ${
+                      isActive ? 'stroke-[2.4] text-blue-400' : 'stroke-[1.9]'
+                    }`}
+                  />
+                  {hasLiveDot && (
+                    <span className="absolute -top-0.5 -right-1.5 h-2 w-2 rounded-full bg-emerald-400" />
+                  )}
+                </div>
                 <span className="truncate">{label}</span>
               </button>
             );

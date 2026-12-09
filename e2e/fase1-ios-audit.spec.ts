@@ -22,6 +22,7 @@ test.describe('Auditoría QA iOS — Fase 1 (WebKit 390x844)', () => {
     });
 
     await page.goto('/');
+    await page.getByTestId('nav-ejercicios').click();
 
     // 1. Verificar carga del catálogo inicial en español (58 ejercicios base)
     await expect(page.getByRole('heading', { name: 'Ejercicios' })).toBeVisible();
@@ -100,6 +101,7 @@ test.describe('Auditoría QA iOS — Fase 1 (WebKit 390x844)', () => {
 
     // 6. Persistencia real en IndexedDB tras recarga completa de página
     await page.reload();
+    await page.getByTestId('nav-ejercicios').click();
     await expect(page.getByText('59 disponibles · 1 propio')).toBeVisible();
     await page.getByTestId('filter-only-custom').click();
     await expect(page.getByText('1 disponible · 1 propio')).toBeVisible();
@@ -115,6 +117,7 @@ test.describe('Auditoría QA iOS — Fase 1 (WebKit 390x844)', () => {
 
     await context.setOffline(true);
     await page.reload();
+    await page.getByTestId('nav-ejercicios').click();
 
     await expect(page.getByRole('heading', { name: 'Ejercicios' })).toBeVisible();
     await expect(page.getByText('59 disponibles · 1 propio')).toBeVisible();
