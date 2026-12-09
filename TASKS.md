@@ -1,0 +1,99 @@
+# TASKS.md — Hoja de Ruta por Hitos Verificables
+
+Cada fase se ejecuta bajo el flujo obligatorio **Constructor → Auditor QA iOS** (`AGENTS.md`). No se avanza a la siguiente fase hasta que la fase actual supere todos los criterios objetivos de calidad.
+
+---
+
+## Fase 0 — Auditoría, Arquitectura y Archivos Fundacionales
+- [x] **0.1** Auditoría real del directorio de trabajo, herramientas (`git`, `node`, `npm`) y capacidades de sesión.
+- [x] **0.2** Reporte de estado real y micro-entrevista operativa (decisiones cerradas: `1A, 2A, 3A, 4A, 5B` + instalación de Node.js `v26.14.0` y `npm 11.21.3`).
+- [x] **0.3** Creación de los 5 archivos fundacionales (`GEMINI.md`, `MEMORY.md`, `AGENTS.md`, `ARCHITECTURE.md`, `TASKS.md`).
+- [x] **0.4** Presentación del plan de Fase 1 y aprobación explícita del usuario antes de inicializar código y paquetes.
+
+---
+
+## Fase 1 — Base PWA iOS, Motor de Dominio, Persistencia Dexie y Catálogo
+**Objetivo:** Dejar funcionando el esqueleto completo de la PWA en modo oscuro estilo Hevy, la base de datos IndexedDB con el catálogo de ejercicios en español, todo el motor matemático verificado con tests unitarios y la infraestructura de auditoría WebKit para iPhone.
+
+- [x] **1.1 Inicialización del Proyecto y Control de Versiones:**
+  - Inicializar repositorio `git` local con `.gitignore` estricto.
+  - Configurar `Vite + React + TypeScript (strict) + Tailwind CSS` con `base: './'` (preparado para GitHub Pages).
+  - Configurar `vite-plugin-pwa`, metadatos Safari iOS (`viewport-fit=cover`, `apple-mobile-web-app-capable`, iconos base) y estilos `safe-area-inset` + `100dvh`.
+  - Configurar `Vitest` (con `fake-indexeddb` para tests de persistencia) y `@playwright/test` con motor **WebKit (`390×844`)**.
+- [x] **1.2 Motor Matemático de Dominio (`src/domain/`) + Suite Unitaria Exhaustiva:**
+  - Implementar modelos tipados de los 6 tipos de serie (`normal`, `warmup`, `failure`, `dropset`, `rest_pause`, `myo_reps`).
+  - Implementar calculadora de **1RM (Epley)** con regla anti-inflado en Rest-Pause/Myo-Reps y evaluación por escalón en Dropset.
+  - Implementar calculadora de **volumen en `kg`**, exclusión estricta de `Calentamiento`, detector de **PRs** y agregador de **volumen mensual**.
+  - Implementar parser numérico tolerante a coma/punto decimal (`1,25` → `1.25`) y `0 kg` para peso corporal.
+  - Tests unitarios en Vitest cubriendo el 100 % de las fórmulas y casos borde.
+- [x] **1.3 Persistencia Dexie.js y Semilla del Catálogo en Español (`src/db/`):**
+  - Configurar `HevyLocalPWA_DB` (versión 1) con tablas `exercises`, `routines`, `activeWorkout`, `workouts`, `exerciseLogs` y `appSettings`.
+  - Precargar catálogo inicial en español (58 ejercicios fundamentales de gimnasio clasificados por grupo muscular y equipamiento).
+- [x] **1.4 Shell Visual Móvil y Pantalla de Catálogo de Ejercicios:**
+  - Barra de navegación inferior fija estilo Hevy adaptada a iPhone (*Entrenar*, *Ejercicios*, *Historial*, *Progreso*, *Datos*).
+  - Vista de Catálogo de Ejercicios: búsqueda instantánea, filtro por grupo muscular, creación y edición de ejercicios personalizados (nombre, músculo, equipo, descanso por defecto y notas fijas).
+- [x] **1.5 Compuerta Auditor QA iOS — Fase 1:**
+  - `npm run build` + `npm run test` (14/14 tests) al 100 %.
+  - Test Playwright WebKit (`390×844`): sin errores de consola, inputs `>= 16px`, botones `>= 44px`, creación de ejercicio personalizado persistente tras recarga completa y comprobación superada de carga 100 % offline.
+
+---
+
+## Fase 2 — Rutinas, Entrenamiento Activo a Una Mano, Temporizador iOS e Historial
+**Objetivo:** Permitir planificar rutinas y entrenar en el gimnasio con fluidez total a una mano, incluyendo series especiales, referencia "Anterior", notas, temporizador exacto inmune al bloqueo del iPhone y registro en el historial.
+
+- [ ] **2.1 Gestión Completa de Rutinas (`src/features/routines/`):**
+  - Crear, editar, duplicar y eliminar rutinas con confirmación.
+  - Añadir ejercicios del catálogo a una rutina, configurar tiempo de descanso por ejercicio, notas y series objetivo (incluyendo tipo de serie).
+- [ ] **2.2 Entrenamiento Activo con Auto-Guardado Instantáneo (`src/features/workout/`):**
+  - Iniciar entrenamiento desde cualquier rutina o iniciar **Entrenamiento Libre** vacío.
+  - Añadir/quitar ejercicios sobre la marcha y editar **notas por ejercicio** visibles en tarjeta.
+  - Mostrar columna **"Anterior"** consultando en tiempo real el último registro de cada ejercicio en `exerciseLogs`.
+  - Controles táctiles grandes para peso (`kg`), repeticiones y check `✓` de serie completada.
+- [ ] **2.3 Captura Rápida de los 6 Tipos de Serie (Decisión 1A):**
+  - Selector táctil rápido de tipo de serie (`Normal`, `C`, `F`, `D`, `RP`, `MYO`).
+  - Flujo **Rest-Pause (`RP`) y Myo-Reps (`MYO`)**: peso único + serie inicial + botón rápido `+ Mini-serie` para chips de repeticiones adicionales (`12 + 4 + 3`).
+  - Flujo **Dropset (`D`)**: despliegue limpio de sub-escalones peso + reps con botón `+ Bajada`.
+- [ ] **2.4 Temporizador de Descanso iOS y Screen Wake Lock (Decisión 4A):**
+  - Auto-inicio al marcar `✓` con `targetEndTimeMs` basado en `Date.now()` y sincronización exacta tras `visibilitychange` (bloqueo/desbloqueo de iPhone).
+  - Barra flotante inferior con progreso visual y botones **`-15s`**, **`+15s`** y **`Saltar`**.
+  - Alerta visual destacada al terminar + doble pulso sonoro vía **Web Audio API** (con desbloqueo táctil en Safari) + vibración progresiva segura.
+  - Integración de **Screen Wake Lock** activo por defecto durante el entreno con interruptor en cabecera y reconexión al volver a primer plano.
+- [ ] **2.5 Finalización Transaccional y Pantalla de Historial (`src/features/history/`):**
+  - Guardado atómico al finalizar entrenamiento (`workouts` + `exerciseLogs` + `routines.lastPerformedAt` + limpieza de `activeWorkout`) con resumen de sesión.
+  - Pestaña de **Historial** con tarjetas de entrenamientos realizados (fecha, duración, volumen efectivo, series y ejercicios), vista de detalle y eliminación segura con confirmación.
+- [ ] **2.6 Compuerta Auditor QA iOS — Fase 2:**
+  - Suite Vitest + pruebas E2E WebKit (`390×844`) verificando: creación de rutina, registro de los 6 tipos de serie, persistencia del entreno activo tras recargar a mitad de sesión, precisión del temporizador por timestamp, visualización de `"Anterior"` en el segundo entreno y cero errores de consola.
+
+---
+
+## Fase 3 — Detección Automática de PRs, Gráficas de 1RM y Volumen Mensual
+**Objetivo:** Convertir los entrenamientos registrados en métricas claras de progreso de fuerza, destacando récords reales sin contaminarlos con series de calentamiento.
+
+- [ ] **3.1 Insignias de PRs en Vivo y en Historial:**
+  - Evaluación instantánea al completar series efectivas y al cerrar entrenamiento: insignias de **Mayor Peso**, **Mayor 1RM Estimado** y **Mayor Volumen**, excluyendo `Calentamiento`.
+  - Resumen de récords batidos al terminar el entrenamiento y visualización de insignias `🏆` en las tarjetas del Historial.
+- [ ] **3.2 Gráfica de Evolución de 1RM Estimado por Ejercicio (`src/features/analytics/`):**
+  - Buscador/selector de ejercicio con tarjetas resumen de sus 3 mejores marcas históricas.
+  - Gráfica táctil responsive de línea/área con la evolución temporal del **1RM estimado (Epley)** sesión a sesión y tooltip legible en móvil.
+- [ ] **3.3 Gráfica de Volumen Mensual:**
+  - Gráfica de barras mensual optimizada para pantalla vertical de iPhone con selector rápido de métrica: **Tonelaje Total (`kg`)**, **Sesiones realizadas** y **Series efectivas**.
+- [ ] **3.4 Compuerta Auditor QA iOS — Fase 3:**
+  - Tests unitarios y E2E WebKit (`390×844`) comprobando que las series de Calentamiento jamás alteran PRs ni gráficas, que Rest-Pause/Myo-Reps calculan 1RM sobre el primer tramo y suman todo el tonelaje, y que las gráficas se adaptan sin cortes en `390px` de ancho.
+
+---
+
+## Fase 4 — Copia de Seguridad JSON, Pulido iPhone Standalone y GitHub Pages
+**Objetivo:** Garantizar que el usuario jamás pueda perder su historial, pulir cada detalle visual/offline para iOS standalone y dejar lista la publicación gratuita en GitHub Pages.
+
+- [ ] **4.1 Exportación e Importación Completa en JSON (`src/features/settings/`):**
+  - Botón directo de **Exportar Copia de Seguridad (`.json`)** con nombre fechado automático y recordatorio de última copia realizada.
+  - Flujo de **Importar Copia de Seguridad (`.json`)** con validación estricta de esquema, vista previa de conteos (entrenos, rutinas, ejercicios), diálogo de confirmación explícita y restauración transaccional con rollback ante errores.
+- [ ] **4.2 Blindaje de Almacenamiento Local y Pulido Visual iOS:**
+  - Activación de `navigator.storage.persist()` e indicador visual del estado del almacenamiento local en la pestaña de Datos/Ajustes.
+  - Generación de iconos definitivos de alta resolución (`apple-touch-icon.png` `180×180`, `192×192`, `512×512`) con estética oscura de fuerza.
+  - Revisión integral de micro-interacciones, estados vacíos en español claro, animaciones suaves y áreas seguras superiores/inferiores de iPhone con Dynamic Island / barra Home.
+- [ ] **4.3 Preparación de Publicación Gratuita en GitHub Pages (Decisión 5B):**
+  - Verificación de build estático con rutas relativas (`./`) bajo subdirectorio simulado (`/fitness-app/`).
+  - Creación de workflow automatizado `.github/workflows/deploy.yml` para GitHub Pages y guía breve paso a paso sin tecnicismos para publicarla e instalarla en Safari del iPhone (*Compartir → Añadir a pantalla de inicio*).
+- [ ] **4.4 Compuerta Auditor QA iOS Final — Regresión Completa y Offline Real:**
+  - Ciclo completo E2E en WebKit (`390×844`): exportación JSON → borrado/modificación → importación JSON → verificación exacta de historial, rutinas y gráficas → prueba integral en **modo 100 % Offline** sobre build de producción.

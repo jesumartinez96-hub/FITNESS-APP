@@ -1,0 +1,24 @@
+# Dependencias
+node_modules/
+
+# Compilación y PWA
+dist/
+dist-ssr/
+dev-dist/
+
+# Testing y QA
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Variables de entorno y secretos (prohibido subir credenciales)
+.env
+.env.local
+.env.*.local
+
+# Sistema macOS y editores
+.DS_Store
+*.local
+*.tsbuildinfo
