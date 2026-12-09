@@ -1,12 +1,12 @@
 # MEMORY.md — Memoria Viva del Proyecto
 
 ## 1. Estado Actual del Proyecto
-- **Fase activa:** **Fase 2 completada y aprobada al 100 % por el Auditor QA iOS**.
-- **Estado de calidad verificado:**
-  - `npm run build` (`tsc -b && vite build`): **0 errores**, rutas relativas `./` verificadas, precache Workbox activo (`14` recursos).
-  - `npm run test` (Vitest): **16/16 tests en verde** (dominio matemático, rutinas ilimitadas, ciclo transaccional de entrenamiento activo a historial, referencia `"Anterior"` y eliminación atómica).
-  - `npm run test:e2e` (Playwright WebKit `390×844 @3x`): **2/2 suites E2E en verde** (`Fase 1` + `Fase 2`), 0 errores de consola, inputs `>= 16px` con soporte de coma decimal española en vivo (`"82,5"`), los 6 tipos de serie operativos, persistencia a mitad de entreno tras `page.reload()`, columna `"Anterior"`, insignias PR y modo 100 % offline.
-- **Próximo hito:** **Fase 3** — Pestaña completa de **Progreso y Analítica**: tarjetas de Récords Personales por ejercicio, **Gráfica interactiva de evolución de 1RM estimado (Epley)** y **Gráfica de Volumen Mensual** (tonelaje `kg`, sesiones y series efectivas, excluyendo siempre calentamiento).
+- **Fase activa:** **Versión 1.0 completada al 100 % (Fases 0, 1, 2, 3 y 4 superadas y aprobadas por el Auditor QA iOS)**.
+- **Estado de calidad final verificado:**
+  - `npm run build` (`tsc -b && vite build`): **0 errores**, rutas relativas `./` verificadas bajo subruta `/fuerza-app/`, precache Workbox activo (`14` recursos, `147 KiB` gzip).
+  - `npm run test` (Vitest): **17/17 tests en verde** (motor matemático Epley, series especiales, PRs, volumen mensual, rutinas ilimitadas, transacciones de entrenamiento y ciclo completo de exportación/restauración JSON).
+  - `npm run test:e2e` (Playwright WebKit `390×844 @3x`): **4/4 suites E2E en verde** (`Fase 1`, `Fase 2`, `Fases 3-4` y `Subruta GitHub Pages /fuerza-app/`), `0` errores de consola, inputs `>= 16px`, botones `>= 44px`, insignias PR en vivo, gráficas táctiles adaptativas, restauración JSON validada y funcionamiento 100 % offline en las 5 secciones.
+- **Entrega lista para el usuario:** Workflow automático `.github/workflows/deploy.yml` para GitHub Pages y guía sin tecnicismos en `GUIA_INSTALACION_IPHONE.md`.
 
 ---
 
@@ -69,6 +69,7 @@
 6. **Conservación de coma decimal intermedia mientras se teclea en iOS (`"82,"` → `"82,5"`):** Implementado estado local de edición en `DecimalKgInput` que conserva el separador decimal pendiente sin saltos de cursor mientras guarda cada número válido en IndexedDB.
 7. **Contexto seguro de Service Worker y servidor `vite preview` en WebKit E2E:** Resuelto en `playwright.config.ts` mediante `CI=1` y origen `http://localhost`.
 8. **Feedback táctil instantáneo en píldoras de selección en WebKit:** Sin retardos de transición CSS al cambiar filtros o descansos.
+9. **Prevención de pérdida de pulsaciones rápidas frente a latencia asíncrona de `useLiveQuery` (IndexedDB):** Detectado por la suite E2E WebKit al escribir repeticiones en un Dropset y marcar `✓` en `< 5 ms`. Resuelto en `ActiveWorkoutView` y `SetRowEditor` mediante actualizadores funcionales sobre `latestWorkoutRef` + estado optimista síncrono + cola FIFO serializada hacia IndexedDB.
 
 ---
 
@@ -79,7 +80,8 @@
   - Inicializado proyecto PWA (`Vite 6 + React 19 + TypeScript strict + Tailwind v4 + Dexie 4 + vite-plugin-pwa`) con rutas relativas `./` e iconos PNG reales para iOS.
   - Implementado motor matemático completo (`src/domain/`) y persistencia Dexie con 58 ejercicios iniciales en español (`src/db/`), con `14/14` tests unitarios en Vitest y auditoría WebKit `390×844` offline superada.
 - **2026-12-09 (Sesión 3 — Fase 2):**
-  - Implementado gestor completo de **Rutinas ilimitadas** (crear, editar, reordenar, duplicar, borrar) y **Entrenamiento Activo** (libre o desde rutina) con auto-guardado instantáneo en IndexedDB, columna **«Anterior»** e hidratación en 1 toque.
-  - Construida captura táctil a una mano de los **6 tipos de serie** (`Normal`, `Calentamiento`, `Fallo`, `Dropset` con sub-escalones, `Rest-Pause` y `Myo-Reps` con peso único + chips de mini-series).
-  - Integrado **Temporizador de descanso exacto por timestamp** (`-15s / +15s / Saltar`), sonido Web Audio API desbloqueado para Safari iOS, **Screen Wake Lock** activo por defecto y pestaña completa de **Historial** con insignias de PRs (`🏆`).
-  - Superada compuerta del **Auditor QA iOS** (`16/16` tests Vitest + `2/2` suites Playwright WebKit `390×844` incluyendo recarga a mitad de sesión y modo 100 % offline).
+  - Implementado gestor completo de **Rutinas ilimitadas** (`ADR-007`), **Entrenamiento Activo** con los **6 tipos de serie**, columna **«Anterior»**, **Temporizador por timestamp** + sonido Web Audio API + **Screen Wake Lock** e **Historial**, superando auditoría WebKit.
+- **2026-12-09 (Sesión 4 — Fases 3 y 4, Cierre v1.0):**
+  - Implementada detección de **PRs en vivo** en cada fila del entrenamiento activo y pestaña completa de **Progreso** con gráficas SVG táctiles adaptativas de **Evolución de 1RM (Epley)** y **Volumen Mensual** (sin calentamiento y sin límite de meses).
+  - Implementado módulo de **Copia de Seguridad JSON** (descarga directa + hoja nativa Compartir de iOS para Archivos/AirDrop + importación validada con confirmación previa y transacción atómica de 6 tablas), preferencias de gimnasio, workflow `.github/workflows/deploy.yml` para **GitHub Pages** y `GUIA_INSTALACION_IPHONE.md`.
+  - Superada la auditoría final del **Auditor QA iOS** (`17/17` tests Vitest + `4/4` suites E2E en motor Safari WebKit `390×844` incluyendo verificación de subruta `/fuerza-app/` sin 404 y modo 100 % offline).

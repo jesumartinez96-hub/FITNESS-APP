@@ -9,13 +9,14 @@ import {
   Timer,
   Trash2
 } from 'lucide-react';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { db } from '../../db/database';
 import {
   createWorkoutBlockForExercise,
   discardActiveWorkout,
   finishActiveWorkout,
   getLatestLogsByExerciseIds,
+  getPRBaselinesByExerciseIds,
   saveActiveWorkout
 } from '../../db/repositories/workoutRepository';
 import { calculateWorkoutTotals, formatWeightKg } from '../../domain/formulas';
@@ -24,10 +25,13 @@ import type {
   ActiveWorkoutState,
   Exercise,
   ExerciseLogEntry,
+  ExercisePRBaseline,
+  PRBadgeType,
   PerformedSet,
   Workout,
   WorkoutExerciseBlock
 } from '../../domain/models';
+import { evaluateSessionSetsPRs } from '../../domain/prDetector';
 import { createEmptyPerformedSet } from '../../domain/setFactories';
 import { unlockAudioForIOS } from '../../services/audioAlert';
 import { syncScreenWakeLock } from '../../services/wakeLock';
@@ -47,14 +51,48 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
   activeWorkout,
   onWorkoutFinished
 }) => {
+  // Estado local optimista sincronizado con cola FIFO hacia IndexedDB para eliminar cualquier condición de carrera en toques rápidos
+  const [workoutState, setWorkoutState] =
+    useState<ActiveWorkoutState>(activeWorkout);
+  const latestWorkoutRef = useRef<ActiveWorkoutState>(activeWorkout);
+  const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
+
+  useEffect(() => {
+    // Si cambia la sesión activa (nuevo startedAt), resincronizar inmediatamente desde IndexedDB
+    if (activeWorkout.startedAt !== latestWorkoutRef.current.startedAt) {
+      latestWorkoutRef.current = activeWorkout;
+      setWorkoutState(activeWorkout);
+    }
+  }, [activeWorkout]);
+
+  const applyWorkoutUpdate = useCallback(
+    (updater: (prev: ActiveWorkoutState) => ActiveWorkoutState) => {
+      const next = updater(latestWorkoutRef.current);
+      latestWorkoutRef.current = next;
+      setWorkoutState(next);
+
+      writeQueueRef.current = writeQueueRef.current
+        .then(() => saveActiveWorkout(next))
+        .catch(() => {
+          // Mantener viva la cola ante cualquier eventualidad
+        });
+    },
+    []
+  );
+
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [pickerOpen, setPickerOpen] = useState(false);
   const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [isFinishing, setIsFinishing] = useState(false);
-  const [editingRestBlockId, setEditingRestBlockId] = useState<string | null>(null);
+  const [editingRestBlockId, setEditingRestBlockId] = useState<string | null>(
+    null
+  );
   const [previousLogsMap, setPreviousLogsMap] = useState<
     Record<string, ExerciseLogEntry | undefined>
+  >({});
+  const [prBaselinesMap, setPrBaselinesMap] = useState<
+    Record<string, ExercisePRBaseline>
   >({});
 
   const settings = useLiveQuery(async () => db.appSettings.get('default'), []);
@@ -77,19 +115,19 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
 
   // Sincronizar Screen Wake Lock con la preferencia del entrenamiento activo (Decisión 4A)
   useEffect(() => {
-    void syncScreenWakeLock(activeWorkout.wakeLockEnabled);
+    void syncScreenWakeLock(workoutState.wakeLockEnabled);
     return () => {
       void syncScreenWakeLock(false);
     };
-  }, [activeWorkout.wakeLockEnabled]);
+  }, [workoutState.wakeLockEnabled]);
 
-  // Cargar referencia "Anterior" para todos los ejercicios presentes en la sesión
+  // Cargar referencia "Anterior" y línea base de PRs para todos los ejercicios en la sesión
   const exerciseIdsKey = useMemo(
     () =>
-      [...new Set(activeWorkout.exercises.map((b) => b.exerciseId))]
+      [...new Set(workoutState.exercises.map((b) => b.exerciseId))]
         .sort()
         .join('|'),
-    [activeWorkout.exercises]
+    [workoutState.exercises]
   );
 
   useEffect(() => {
@@ -97,12 +135,17 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
     const ids = exerciseIdsKey ? exerciseIdsKey.split('|') : [];
     if (ids.length === 0) {
       setPreviousLogsMap({});
+      setPrBaselinesMap({});
       return;
     }
 
-    void getLatestLogsByExerciseIds(ids).then((logsMap) => {
+    void Promise.all([
+      getLatestLogsByExerciseIds(ids),
+      getPRBaselinesByExerciseIds(ids)
+    ]).then(([logsMap, baselines]) => {
       if (mounted) {
         setPreviousLogsMap(logsMap);
+        setPrBaselinesMap(baselines);
       }
     });
 
@@ -111,15 +154,31 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
     };
   }, [exerciseIdsKey]);
 
-  const persistPatch = useCallback(
-    async (patch: Partial<ActiveWorkoutState>) => {
-      await saveActiveWorkout({
-        ...activeWorkout,
-        ...patch
-      });
-    },
-    [activeWorkout]
-  );
+  const livePRsBySetId = useMemo(() => {
+    const map = new Map<string, PRBadgeType[]>();
+    const runningBaselines = new Map<string, ExercisePRBaseline>();
+
+    for (const block of workoutState.exercises) {
+      const initialBaseline = runningBaselines.get(block.exerciseId) ??
+        prBaselinesMap[block.exerciseId] ?? {
+          hasPriorHistory: false,
+          maxWeightKg: 0,
+          max1RMKg: 0,
+          maxSetVolumeKg: 0
+        };
+
+      const evaluated = evaluateSessionSetsPRs(block.sets, initialBaseline);
+      runningBaselines.set(block.exerciseId, evaluated.updatedBaseline);
+
+      for (const s of evaluated.annotatedSets) {
+        if (s.achievedPRs && s.achievedPRs.length > 0) {
+          map.set(s.id, s.achievedPRs);
+        }
+      }
+    }
+
+    return map;
+  }, [workoutState.exercises, prBaselinesMap]);
 
   const startRestTimer = useCallback(
     (durationSeconds: number, exerciseId: string): ActiveRestTimer => {
@@ -135,127 +194,155 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
     []
   );
 
-  const handleUpdateSet = async (
+  const handleUpdateSet = (
     blockId: string,
     exerciseId: string,
     restSeconds: number,
     setIdx: number,
-    updatedSet: PerformedSet,
-    justCompleted: boolean
+    setUpdater: (current: PerformedSet) => PerformedSet,
+    wantsRestTimer: boolean
   ) => {
     unlockAudioForIOS();
     setNoticeMsg(null);
 
-    const nextBlocks = activeWorkout.exercises.map((b) => {
-      if (b.id !== blockId) return b;
-      const nextSets = b.sets.map((s, idx) => (idx === setIdx ? updatedSet : s));
-      return { ...b, sets: nextSets };
-    });
+    applyWorkoutUpdate((prev) => {
+      let didCompleteNow = false;
+      const nextBlocks = prev.exercises.map((b) => {
+        if (b.id !== blockId) return b;
+        const nextSets = b.sets.map((s, idx) => {
+          if (idx !== setIdx) return s;
+          const updated = setUpdater(s);
+          if (!s.completed && updated.completed) {
+            didCompleteNow = true;
+          }
+          return updated;
+        });
+        return { ...b, sets: nextSets };
+      });
 
-    // Auto-iniciar temporizador de descanso al marcar ✓ (Decisión 4A)
-    const nextTimer = justCompleted
-      ? startRestTimer(restSeconds, exerciseId)
-      : activeWorkout.restTimer;
+      const nextTimer =
+        wantsRestTimer && didCompleteNow
+          ? startRestTimer(restSeconds, exerciseId)
+          : prev.restTimer;
 
-    await persistPatch({
-      exercises: nextBlocks,
-      restTimer: nextTimer
-    });
-  };
-
-  const handleAddSet = async (block: WorkoutExerciseBlock) => {
-    const lastSet = block.sets[block.sets.length - 1];
-    // Si la última serie era calentamiento y es la única, la siguiente pasa a normal
-    const nextType =
-      lastSet && lastSet.type !== 'warmup' ? lastSet.type : 'normal';
-    const created = createEmptyPerformedSet(nextType);
-
-    // Pre-cargar el mismo peso de la serie anterior completada del bloque si aplica
-    if (
-      lastSet &&
-      lastSet.type !== 'warmup' &&
-      lastSet.weightKg !== null &&
-      created.type !== 'dropset'
-    ) {
-      created.weightKg = lastSet.weightKg;
-    }
-
-    const nextBlocks = activeWorkout.exercises.map((b) =>
-      b.id === block.id ? { ...b, sets: [...b.sets, created] } : b
-    );
-    await persistPatch({ exercises: nextBlocks });
-  };
-
-  const handleDeleteSet = async (blockId: string, setIdx: number) => {
-    const nextBlocks = activeWorkout.exercises.map((b) => {
-      if (b.id !== blockId || b.sets.length <= 1) return b;
       return {
-        ...b,
-        sets: b.sets.filter((_, idx) => idx !== setIdx)
+        ...prev,
+        exercises: nextBlocks,
+        restTimer: nextTimer
       };
     });
-    await persistPatch({ exercises: nextBlocks });
   };
 
-  const handleRemoveExerciseBlock = async (blockId: string) => {
-    const nextBlocks = activeWorkout.exercises.filter((b) => b.id !== blockId);
-    await persistPatch({ exercises: nextBlocks });
+  const handleAddSet = (blockId: string) => {
+    applyWorkoutUpdate((prev) => ({
+      ...prev,
+      exercises: prev.exercises.map((b) => {
+        if (b.id !== blockId) return b;
+        const lastSet = b.sets[b.sets.length - 1];
+        const nextType =
+          lastSet && lastSet.type !== 'warmup' ? lastSet.type : 'normal';
+        const created = createEmptyPerformedSet(nextType);
+
+        if (
+          lastSet &&
+          lastSet.type !== 'warmup' &&
+          lastSet.weightKg !== null &&
+          created.type !== 'dropset'
+        ) {
+          created.weightKg = lastSet.weightKg;
+        }
+        return { ...b, sets: [...b.sets, created] };
+      })
+    }));
+  };
+
+  const handleDeleteSet = (blockId: string, setIdx: number) => {
+    applyWorkoutUpdate((prev) => ({
+      ...prev,
+      exercises: prev.exercises.map((b) => {
+        if (b.id !== blockId || b.sets.length <= 1) return b;
+        return {
+          ...b,
+          sets: b.sets.filter((_, idx) => idx !== setIdx)
+        };
+      })
+    }));
+  };
+
+  const handleRemoveExerciseBlock = (blockId: string) => {
+    applyWorkoutUpdate((prev) => ({
+      ...prev,
+      exercises: prev.exercises.filter((b) => b.id !== blockId)
+    }));
   };
 
   const handleAddSelectedExercises = async (selected: Exercise[]) => {
     const logsMap = await getLatestLogsByExerciseIds(selected.map((e) => e.id));
-    const newBlocks = selected.map((ex) =>
+    const newBlocks: WorkoutExerciseBlock[] = selected.map((ex) =>
       createWorkoutBlockForExercise(ex, logsMap[ex.id])
     );
-    await persistPatch({
-      exercises: [...activeWorkout.exercises, ...newBlocks]
-    });
+    applyWorkoutUpdate((prev) => ({
+      ...prev,
+      exercises: [...prev.exercises, ...newBlocks]
+    }));
   };
 
   const handleAdjustRestTimer = useCallback(
-    async (deltaSeconds: number) => {
-      if (!activeWorkout.restTimer) return;
+    (deltaSeconds: number) => {
       unlockAudioForIOS();
-      const now = Date.now();
-      const currentRemainingMs = Math.max(
-        0,
-        activeWorkout.restTimer.targetEndTimeMs - now
-      );
-      const nextRemainingMs = Math.max(0, currentRemainingMs + deltaSeconds * 1000);
-      const nextDuration = Math.max(
-        15,
-        activeWorkout.restTimer.durationSeconds +
-          (deltaSeconds > 0 ? deltaSeconds : 0)
-      );
+      applyWorkoutUpdate((prev) => {
+        if (!prev.restTimer) return prev;
+        const now = Date.now();
+        const currentRemainingMs = Math.max(
+          0,
+          prev.restTimer.targetEndTimeMs - now
+        );
+        const nextRemainingMs = Math.max(
+          0,
+          currentRemainingMs + deltaSeconds * 1000
+        );
+        const nextDuration = Math.max(
+          15,
+          prev.restTimer.durationSeconds +
+            (deltaSeconds > 0 ? deltaSeconds : 0)
+        );
 
-      await persistPatch({
-        restTimer: {
-          ...activeWorkout.restTimer,
-          durationSeconds: nextDuration,
-          targetEndTimeMs: now + nextRemainingMs,
-          alertTriggered: nextRemainingMs <= 0
-        }
+        return {
+          ...prev,
+          restTimer: {
+            ...prev.restTimer,
+            durationSeconds: nextDuration,
+            targetEndTimeMs: now + nextRemainingMs,
+            alertTriggered: nextRemainingMs <= 0
+          }
+        };
       });
     },
-    [activeWorkout.restTimer, persistPatch]
+    [applyWorkoutUpdate]
   );
 
-  const handleMarkAlertTriggered = useCallback(async () => {
-    if (!activeWorkout.restTimer || activeWorkout.restTimer.alertTriggered) {
-      return;
-    }
-    await persistPatch({
-      restTimer: {
-        ...activeWorkout.restTimer,
-        alertTriggered: true
+  const handleMarkAlertTriggered = useCallback(() => {
+    applyWorkoutUpdate((prev) => {
+      if (!prev.restTimer || prev.restTimer.alertTriggered) {
+        return prev;
       }
+      return {
+        ...prev,
+        restTimer: {
+          ...prev.restTimer,
+          alertTriggered: true
+        }
+      };
     });
-  }, [activeWorkout.restTimer, persistPatch]);
+  }, [applyWorkoutUpdate]);
 
   const handleFinish = async () => {
     setNoticeMsg(null);
     setIsFinishing(true);
     try {
+      // Asegurar que toda escritura optimista pendiente esté confirmada en IndexedDB
+      await writeQueueRef.current;
+      await saveActiveWorkout(latestWorkoutRef.current);
       const completed = await finishActiveWorkout();
       onWorkoutFinished(completed);
     } catch (err) {
@@ -274,22 +361,23 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
       setConfirmDiscard(true);
       return;
     }
+    await writeQueueRef.current;
     await discardActiveWorkout();
   };
 
   const elapsedSeconds = Math.max(
     0,
-    Math.floor((nowMs - activeWorkout.startedAt) / 1000)
+    Math.floor((nowMs - workoutState.startedAt) / 1000)
   );
   const liveTotals = useMemo(
-    () => calculateWorkoutTotals(activeWorkout.exercises),
-    [activeWorkout.exercises]
+    () => calculateWorkoutTotals(workoutState.exercises),
+    [workoutState.exercises]
   );
 
   return (
     <section
       aria-label="Entrenamiento activo"
-      className={`space-y-4 ${activeWorkout.restTimer ? 'pb-24' : ''}`}
+      className={`space-y-4 ${workoutState.restTimer ? 'pb-24' : ''}`}
     >
       {/* Barra de mando superior del entrenamiento activo */}
       <div className="rounded-2xl border border-blue-500/30 bg-zinc-900/95 p-3.5 shadow-lg">
@@ -297,8 +385,11 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
           <input
             type="text"
             aria-label="Título del entrenamiento"
-            value={activeWorkout.title}
-            onChange={(e) => void persistPatch({ title: e.target.value })}
+            value={workoutState.title}
+            onChange={(e) => {
+              const nextTitle = e.target.value;
+              applyWorkoutUpdate((prev) => ({ ...prev, title: nextTitle }));
+            }}
             className="h-11 min-w-0 flex-1 rounded-xl border border-transparent bg-transparent px-2 text-lg font-bold text-zinc-100 focus:border-zinc-700 focus:bg-zinc-950 focus:outline-none"
           />
 
@@ -350,19 +441,20 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
             type="button"
             data-testid="btn-toggle-wakelock"
             onClick={() =>
-              void persistPatch({
-                wakeLockEnabled: !activeWorkout.wakeLockEnabled
-              })
+              applyWorkoutUpdate((prev) => ({
+                ...prev,
+                wakeLockEnabled: !prev.wakeLockEnabled
+              }))
             }
             className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold ${
-              activeWorkout.wakeLockEnabled
+              workoutState.wakeLockEnabled
                 ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
                 : 'border-zinc-800 bg-zinc-950 text-zinc-400'
             }`}
           >
             <Sun className="h-4 w-4 shrink-0" />
             <span>
-              {activeWorkout.wakeLockEnabled
+              {workoutState.wakeLockEnabled
                 ? 'Pantalla activa: Sí'
                 : 'Pantalla activa: No'}
             </span>
@@ -374,9 +466,10 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
             onClick={() => {
               unlockAudioForIOS();
               const secs = settings?.defaultRestSeconds ?? 90;
-              void persistPatch({
+              applyWorkoutUpdate((prev) => ({
+                ...prev,
                 restTimer: startRestTimer(secs, 'manual')
-              });
+              }));
             }}
             className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-xs font-semibold text-zinc-200 active:bg-zinc-800"
           >
@@ -397,7 +490,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
       )}
 
       {/* Bloques de ejercicios del entrenamiento activo */}
-      {activeWorkout.exercises.length === 0 ? (
+      {workoutState.exercises.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/50 p-6 text-center">
           <p className="text-base font-semibold text-zinc-200">
             Añade tu primer ejercicio para empezar
@@ -408,7 +501,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
         </div>
       ) : (
         <div className="space-y-4">
-          {activeWorkout.exercises.map((block, blockIdx) => {
+          {workoutState.exercises.map((block, blockIdx) => {
             const exercise = exercisesById.get(block.exerciseId);
             const previousLog = previousLogsMap[block.exerciseId];
             const isEditingRest = editingRestBlockId === block.id;
@@ -446,7 +539,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
 
                     <button
                       type="button"
-                      onClick={() => void handleRemoveExerciseBlock(block.id)}
+                      onClick={() => handleRemoveExerciseBlock(block.id)}
                       aria-label={`Quitar ${exercise?.name ?? 'ejercicio'} del entreno`}
                       className="flex h-11 w-11 items-center justify-center rounded-xl text-zinc-500 active:bg-zinc-800 active:text-rose-300"
                     >
@@ -463,10 +556,14 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                         key={secs}
                         type="button"
                         onClick={() => {
-                          const nextBlocks = activeWorkout.exercises.map((b) =>
-                            b.id === block.id ? { ...b, restSeconds: secs } : b
-                          );
-                          void persistPatch({ exercises: nextBlocks });
+                          applyWorkoutUpdate((prev) => ({
+                            ...prev,
+                            exercises: prev.exercises.map((b) =>
+                              b.id === block.id
+                                ? { ...b, restSeconds: secs }
+                                : b
+                            )
+                          }));
                           setEditingRestBlockId(null);
                         }}
                         className={`min-h-11 flex-1 rounded-lg border px-2 text-xs font-semibold ${
@@ -489,10 +586,12 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                     value={block.notes}
                     onChange={(e) => {
                       const nextNotes = e.target.value;
-                      const nextBlocks = activeWorkout.exercises.map((b) =>
-                        b.id === block.id ? { ...b, notes: nextNotes } : b
-                      );
-                      void persistPatch({ exercises: nextBlocks });
+                      applyWorkoutUpdate((prev) => ({
+                        ...prev,
+                        exercises: prev.exercises.map((b) =>
+                          b.id === block.id ? { ...b, notes: nextNotes } : b
+                        )
+                      }));
                     }}
                     placeholder="Añadir nota del ejercicio..."
                     aria-label={`Notas para ${exercise?.name ?? 'ejercicio'}`}
@@ -525,21 +624,20 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                         setIndex={setIdx}
                         normalOrderNumber={orderNum}
                         previousSet={previousLog?.sets[setIdx]}
+                        livePRs={livePRsBySetId.get(set.id)}
                         canDelete={block.sets.length > 1}
                         onValidationNotice={setNoticeMsg}
-                        onUpdateSet={(updated, justCompleted) =>
-                          void handleUpdateSet(
+                        onUpdateSet={(setUpdater, wantsRest) =>
+                          handleUpdateSet(
                             block.id,
                             block.exerciseId,
                             block.restSeconds,
                             setIdx,
-                            updated,
-                            justCompleted
+                            setUpdater,
+                            wantsRest
                           )
                         }
-                        onDeleteSet={() =>
-                          void handleDeleteSet(block.id, setIdx)
-                        }
+                        onDeleteSet={() => handleDeleteSet(block.id, setIdx)}
                       />
                     );
                   })}
@@ -549,7 +647,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                 <button
                   type="button"
                   data-testid={`block-${blockIdx}-add-set`}
-                  onClick={() => void handleAddSet(block)}
+                  onClick={() => handleAddSet(block.id)}
                   className="mt-2.5 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-950/70 text-sm font-semibold text-zinc-300 active:bg-zinc-800"
                 >
                   <Plus className="h-4 w-4" />
@@ -593,7 +691,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
       </div>
 
       {/* Barra flotante inferior de descanso (fija encima de la barra de navegación) */}
-      {activeWorkout.restTimer && (
+      {workoutState.restTimer && (
         <div
           className="fixed inset-x-0 z-40 mx-auto max-w-lg px-3"
           style={{
@@ -601,11 +699,13 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
           }}
         >
           <RestTimerBar
-            timer={activeWorkout.restTimer}
+            timer={workoutState.restTimer}
             soundEnabled={settings?.soundEnabled ?? true}
-            onAdjustSeconds={(delta) => void handleAdjustRestTimer(delta)}
-            onDismiss={() => void persistPatch({ restTimer: null })}
-            onMarkAlertTriggered={() => void handleMarkAlertTriggered()}
+            onAdjustSeconds={handleAdjustRestTimer}
+            onDismiss={() =>
+              applyWorkoutUpdate((prev) => ({ ...prev, restTimer: null }))
+            }
+            onMarkAlertTriggered={handleMarkAlertTriggered}
           />
         </div>
       )}

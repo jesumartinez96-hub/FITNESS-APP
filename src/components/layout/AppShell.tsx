@@ -5,14 +5,15 @@ import {
   Database,
   Dumbbell,
   Play,
-  ShieldCheck,
   WifiOff
 } from 'lucide-react';
 import React from 'react';
 import { db } from '../../db/database';
+import { ProgressAnalyticsView } from '../../features/analytics/ProgressAnalyticsView';
 import { ExercisesCatalogView } from '../../features/exercises/ExercisesCatalogView';
 import { HistoryView } from '../../features/history/HistoryView';
 import { TrainingHubView } from '../../features/routines/TrainingHubView';
+import { DataBackupView } from '../../features/settings/DataBackupView';
 import type { PersistentStorageStatus } from '../../services/pwaStorage';
 
 export type AppTabId =
@@ -48,29 +49,6 @@ export const AppShell: React.FC<AppShellProps> = ({
   const activeWorkout = useLiveQuery(
     async () => db.activeWorkout.get('current'),
     []
-  );
-
-  const counts = useLiveQuery(
-    async () => {
-      const allExercises = await db.exercises.toArray();
-      const activeExercises = allExercises.filter((e) => !e.isArchived);
-      const customExercises = activeExercises.filter((e) => e.isCustom);
-      const routinesCount = await db.routines.count();
-      const workoutsCount = await db.workouts.count();
-      return {
-        totalExercises: activeExercises.length,
-        customExercises: customExercises.length,
-        routinesCount,
-        workoutsCount
-      };
-    },
-    [],
-    {
-      totalExercises: 0,
-      customExercises: 0,
-      routinesCount: 0,
-      workoutsCount: 0
-    }
   );
 
   return (
@@ -115,84 +93,10 @@ export const AppShell: React.FC<AppShellProps> = ({
 
         {activeTab === 'historial' && <HistoryView />}
 
-        {activeTab === 'progreso' && (
-          <section aria-label="Progreso y analítica" className="space-y-4">
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-100">
-              Progreso
-            </h1>
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-6 text-center">
-              <BarChart3 className="mx-auto mb-3 h-8 w-8 text-blue-400" />
-              <p className="text-base font-semibold text-zinc-200">
-                Evolución de 1RM (Epley) y Volumen Mensual
-              </p>
-              <p className="mt-1 text-sm text-zinc-400">
-                Tus gráficas excluirán automáticamente las series de calentamiento para
-                mostrarte únicamente tu progreso real de fuerza.
-              </p>
-            </div>
-          </section>
-        )}
+        {activeTab === 'progreso' && <ProgressAnalyticsView />}
 
         {activeTab === 'datos' && (
-          <section aria-label="Datos locales y privacidad" className="space-y-4">
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-100">
-              Datos locales
-            </h1>
-
-            <div className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/90 p-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
-                  <ShieldCheck className="h-5 w-5" />
-                </div>
-                <div>
-                  <h2 className="text-base font-semibold text-zinc-100">
-                    Base de datos IndexedDB activa
-                  </h2>
-                  <p className="text-xs text-zinc-400">
-                    100% privada en tu dispositivo · Sin cuentas ni límites
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5 pt-1 text-sm">
-                <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
-                  <div className="text-xs text-zinc-400">Ejercicios activos</div>
-                  <div className="mt-0.5 text-lg font-bold tabular-nums text-zinc-100">
-                    {counts.totalExercises}
-                  </div>
-                </div>
-                <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
-                  <div className="text-xs text-zinc-400">Rutinas guardadas</div>
-                  <div className="mt-0.5 text-lg font-bold tabular-nums text-blue-400">
-                    {counts.routinesCount}
-                  </div>
-                </div>
-                <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
-                  <div className="text-xs text-zinc-400">Entrenamientos</div>
-                  <div className="mt-0.5 text-lg font-bold tabular-nums text-emerald-400">
-                    {counts.workoutsCount}
-                  </div>
-                </div>
-                <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
-                  <div className="text-xs text-zinc-400">Ejercicios propios</div>
-                  <div className="mt-0.5 text-lg font-bold tabular-nums text-zinc-100">
-                    {counts.customExercises}
-                  </div>
-                </div>
-              </div>
-
-              <p className="text-xs text-zinc-400">
-                Protección de almacenamiento navegador:{' '}
-                <span className="font-medium text-zinc-200">
-                  {storageStatus.persisted
-                    ? 'Persistente concedido'
-                    : storageStatus.supported
-                      ? 'Estándar local (instalar en Inicio para blindar en iOS)'
-                      : 'Almacenamiento local estándar'}
-                </span>
-              </p>
-            </div>
-          </section>
+          <DataBackupView storageStatus={storageStatus} />
         )}
       </main>
 

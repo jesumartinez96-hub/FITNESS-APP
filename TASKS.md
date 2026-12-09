@@ -69,15 +69,15 @@ Cada fase se ejecuta bajo el flujo obligatorio **Constructor → Auditor QA iOS*
 ## Fase 3 — Detección Automática de PRs, Gráficas de 1RM y Volumen Mensual
 **Objetivo:** Convertir los entrenamientos registrados en métricas claras de progreso de fuerza, destacando récords reales sin contaminarlos con series de calentamiento.
 
-- [ ] **3.1 Insignias de PRs en Vivo y en Historial:**
+- [x] **3.1 Insignias de PRs en Vivo y en Historial:**
   - Evaluación instantánea al completar series efectivas y al cerrar entrenamiento: insignias de **Mayor Peso**, **Mayor 1RM Estimado** y **Mayor Volumen**, excluyendo `Calentamiento`.
-  - Resumen de récords batidos al terminar el entrenamiento y visualización de insignias `🏆` en las tarjetas del Historial.
-- [ ] **3.2 Gráfica de Evolución de 1RM Estimado por Ejercicio (`src/features/analytics/`):**
+  - Resumen de récords batidos al terminar el entrenamiento y visualización de insignias `🏆` en vivo en cada serie y en las tarjetas del Historial.
+- [x] **3.2 Gráfica de Evolución de 1RM Estimado por Ejercicio (`src/features/analytics/`):**
   - Buscador/selector de ejercicio con tarjetas resumen de sus 3 mejores marcas históricas.
-  - Gráfica táctil responsive de línea/área con la evolución temporal del **1RM estimado (Epley)** sesión a sesión y tooltip legible en móvil.
-- [ ] **3.3 Gráfica de Volumen Mensual:**
+  - Gráfica táctil responsive de línea/área con la evolución temporal del **1RM estimado (Epley)** sesión a sesión e indicador táctil legible en móvil.
+- [x] **3.3 Gráfica de Volumen Mensual:**
   - Gráfica de barras mensual optimizada para pantalla vertical de iPhone con selector rápido de métrica: **Tonelaje Total (`kg`)**, **Sesiones realizadas** y **Series efectivas**.
-- [ ] **3.4 Compuerta Auditor QA iOS — Fase 3:**
+- [x] **3.4 Compuerta Auditor QA iOS — Fase 3:**
   - Tests unitarios y E2E WebKit (`390×844`) comprobando que las series de Calentamiento jamás alteran PRs ni gráficas, que Rest-Pause/Myo-Reps calculan 1RM sobre el primer tramo y suman todo el tonelaje, y que las gráficas se adaptan sin cortes en `390px` de ancho.
 
 ---
@@ -85,15 +85,15 @@ Cada fase se ejecuta bajo el flujo obligatorio **Constructor → Auditor QA iOS*
 ## Fase 4 — Copia de Seguridad JSON, Pulido iPhone Standalone y GitHub Pages
 **Objetivo:** Garantizar que el usuario jamás pueda perder su historial, pulir cada detalle visual/offline para iOS standalone y dejar lista la publicación gratuita en GitHub Pages.
 
-- [ ] **4.1 Exportación e Importación Completa en JSON (`src/features/settings/`):**
-  - Botón directo de **Exportar Copia de Seguridad (`.json`)** con nombre fechado automático y recordatorio de última copia realizada.
-  - Flujo de **Importar Copia de Seguridad (`.json`)** con validación estricta de esquema, vista previa de conteos (entrenos, rutinas, ejercicios), diálogo de confirmación explícita y restauración transaccional con rollback ante errores.
-- [ ] **4.2 Blindaje de Almacenamiento Local y Pulido Visual iOS:**
-  - Activación de `navigator.storage.persist()` e indicador visual del estado del almacenamiento local en la pestaña de Datos/Ajustes.
-  - Generación de iconos definitivos de alta resolución (`apple-touch-icon.png` `180×180`, `192×192`, `512×512`) con estética oscura de fuerza.
-  - Revisión integral de micro-interacciones, estados vacíos en español claro, animaciones suaves y áreas seguras superiores/inferiores de iPhone con Dynamic Island / barra Home.
-- [ ] **4.3 Preparación de Publicación Gratuita en GitHub Pages (Decisión 5B):**
-  - Verificación de build estático con rutas relativas (`./`) bajo subdirectorio simulado (`/fitness-app/`).
-  - Creación de workflow automatizado `.github/workflows/deploy.yml` para GitHub Pages y guía breve paso a paso sin tecnicismos para publicarla e instalarla en Safari del iPhone (*Compartir → Añadir a pantalla de inicio*).
-- [ ] **4.4 Compuerta Auditor QA iOS Final — Regresión Completa y Offline Real:**
-  - Ciclo completo E2E en WebKit (`390×844`): exportación JSON → borrado/modificación → importación JSON → verificación exacta de historial, rutinas y gráficas → prueba integral en **modo 100 % Offline** sobre build de producción.
+- [x] **4.1 Exportación e Importación Completa en JSON (`src/features/settings/`):**
+  - Botón directo de **Exportar Copia (`.json`)** con nombre fechado automático, soporte nativo de **Compartir en iOS (Archivos / AirDrop)** y registro de última copia realizada.
+  - Flujo de **Importar Copia (`.json`)** con validación estricta de esquema, vista previa de conteos (entrenos, rutinas, ejercicios propios), diálogo de confirmación explícita y restauración transaccional con rollback ante errores.
+- [x] **4.2 Blindaje de Almacenamiento Local y Pulido Visual iOS:**
+  - Activación de `navigator.storage.persist()`, preferencias de sonido/pantalla activa e indicador visual del estado del almacenamiento local en la pestaña de Datos y Ajustes.
+  - Iconos definitivos de alta resolución (`apple-touch-icon.png` `180×180`, `192×192`, `512×512`) con estética oscura de fuerza.
+  - Revisión integral de micro-interacciones, blindaje contra condiciones de carrera en toques rápidos, estados vacíos en español claro y áreas seguras superiores/inferiores de iPhone.
+- [x] **4.3 Preparación de Publicación Gratuita en GitHub Pages (Decisión 5B):**
+  - Verificación automatizada en WebKit de build estático con rutas relativas (`./`) bajo subdirectorio simulado (`/fuerza-app/`) con `0` errores `404`.
+  - Creación de workflow automatizado `.github/workflows/deploy.yml` para GitHub Pages y guía paso a paso sin tecnicismos en `GUIA_INSTALACION_IPHONE.md`.
+- [x] **4.4 Compuerta Auditor QA iOS Final — Regresión Completa y Offline Real:**
+  - Ciclo completo E2E en WebKit (`390×844`): `17/17` tests Vitest + `4/4` suites E2E WebKit (exportación JSON → borrado → rechazo de JSON corrupto → importación JSON → verificación exacta de historial, rutinas y gráficas → prueba integral en **modo 100 % Offline** sobre las 5 pestañas del build de producción).

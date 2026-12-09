@@ -46,6 +46,37 @@ export async function getLatestLogsByExerciseIds(
 }
 
 /**
+ * Calcula la línea base histórica completa de récords (PRs) para un conjunto de ejercicios,
+ * permitiendo mostrar insignias de PR en tiempo real al marcar series durante el entreno.
+ */
+export async function getPRBaselinesByExerciseIds(
+  exerciseIds: string[],
+  targetDb: HevyLocalPWA_DB = db
+): Promise<Record<string, ExercisePRBaseline>> {
+  const uniqueIds = [...new Set(exerciseIds)];
+  if (uniqueIds.length === 0) return {};
+
+  const logs = await targetDb.exerciseLogs
+    .where('exerciseId')
+    .anyOf(uniqueIds)
+    .toArray();
+
+  const grouped = new Map<string, ExerciseLogEntry[]>();
+  for (const id of uniqueIds) {
+    grouped.set(id, []);
+  }
+  for (const log of logs) {
+    grouped.get(log.exerciseId)?.push(log);
+  }
+
+  const result: Record<string, ExercisePRBaseline> = {};
+  for (const [id, exLogs] of grouped.entries()) {
+    result[id] = buildPRBaselineFromLogs(exLogs);
+  }
+  return result;
+}
+
+/**
  * Construye un bloque de ejercicio para un entrenamiento activo.
  * Si existe historial previo ("Anterior"), prepara la misma estructura de tipos de serie
  * con casillas listas para confirmar o editar; si es nuevo, crea 3 series normales.

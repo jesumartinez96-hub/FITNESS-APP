@@ -1,11 +1,11 @@
-import { Check, Plus, X } from 'lucide-react';
+import { Check, Plus, Trophy, X } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   calculateSetVolumeKg,
   formatPreviousSetReference,
   formatWeightKg
 } from '../../domain/formulas';
-import type { PerformedSet, SetType } from '../../domain/models';
+import type { PRBadgeType, PerformedSet, SetType } from '../../domain/models';
 import {
   canCompleteSet,
   convertPerformedSetType,
@@ -150,13 +150,23 @@ export const IntegerRepsInput: React.FC<IntegerRepsInputProps> = ({
   );
 };
 
+const LIVE_PR_LABELS: Record<PRBadgeType, string> = {
+  max_weight: 'PR Peso',
+  max_1rm: 'PR 1RM',
+  max_volume: 'PR Volumen'
+};
+
 interface SetRowEditorProps {
   set: PerformedSet;
   setIndex: number;
   normalOrderNumber: number;
   previousSet?: PerformedSet;
+  livePRs?: PRBadgeType[];
   canDelete: boolean;
-  onUpdateSet: (updated: PerformedSet, justCompleted: boolean) => void;
+  onUpdateSet: (
+    updater: (current: PerformedSet) => PerformedSet,
+    justCompleted: boolean
+  ) => void;
   onDeleteSet: () => void;
   onValidationNotice?: (msg: string) => void;
 }
@@ -166,6 +176,7 @@ export const SetRowEditor: React.FC<SetRowEditorProps> = ({
   setIndex,
   normalOrderNumber,
   previousSet,
+  livePRs = [],
   canDelete,
   onUpdateSet,
   onDeleteSet,
@@ -178,41 +189,48 @@ export const SetRowEditor: React.FC<SetRowEditorProps> = ({
 
   const handleToggleComplete = () => {
     if (set.completed) {
-      onUpdateSet({ ...set, completed: false, completedAt: undefined }, false);
-      return;
-    }
-
-    // Si hay casillas vacías pero existe referencia "Anterior", hidratar en 1 toque estilo Hevy
-    const candidate = canCompleteSet(set)
-      ? set
-      : hydrateEmptySetFromPrevious(set, previousSet);
-
-    if (!canCompleteSet(candidate)) {
-      onValidationNotice?.(
-        'Introduce peso (kg) y repeticiones (> 0) antes de completar la serie.'
+      onUpdateSet(
+        (curr) => ({ ...curr, completed: false, completedAt: undefined }),
+        false
       );
       return;
     }
 
-    onUpdateSet(
-      {
+    let blockedByValidation = false;
+    onUpdateSet((curr) => {
+      const candidate = canCompleteSet(curr)
+        ? curr
+        : hydrateEmptySetFromPrevious(curr, previousSet);
+
+      if (!canCompleteSet(candidate)) {
+        blockedByValidation = true;
+        return curr;
+      }
+
+      return {
         ...candidate,
         completed: true,
         completedAt: Date.now()
-      },
-      true
-    );
+      };
+    }, true);
+
+    if (blockedByValidation) {
+      onValidationNotice?.(
+        'Introduce peso (kg) y repeticiones (> 0) antes de completar la serie.'
+      );
+    }
   };
 
   const handleTypeChange = (nextType: SetType) => {
-    const converted = convertPerformedSetType(set, nextType);
-    onUpdateSet(converted, false);
+    onUpdateSet((curr) => convertPerformedSetType(curr, nextType), false);
   };
 
   const handleCopyFromPrevious = () => {
     if (!previousSet) return;
-    const hydrated = hydrateEmptySetFromPrevious(set, previousSet);
-    onUpdateSet(hydrated, false);
+    onUpdateSet(
+      (curr) => hydrateEmptySetFromPrevious(curr, previousSet),
+      false
+    );
   };
 
   // Renderizado especializado para DROPSET (Decisión 1A: sub-escalones peso + reps)
@@ -291,10 +309,15 @@ export const SetRowEditor: React.FC<SetRowEditorProps> = ({
                   testId={`set-${setIndex}-drop-${stepIdx}-kg`}
                   className="min-w-0 flex-1"
                   onChange={(nextKg) => {
-                    const nextDrops = steps.map((s, idx) =>
-                      idx === stepIdx ? { ...s, weightKg: nextKg } : s
-                    );
-                    onUpdateSet({ ...set, drops: nextDrops }, false);
+                    onUpdateSet((curr) => {
+                      const currSteps = curr.drops ?? [];
+                      return {
+                        ...curr,
+                        drops: currSteps.map((s, idx) =>
+                          idx === stepIdx ? { ...s, weightKg: nextKg } : s
+                        )
+                      };
+                    }, false);
                   }}
                 />
                 <span className="text-xs text-zinc-500">×</span>
@@ -309,10 +332,15 @@ export const SetRowEditor: React.FC<SetRowEditorProps> = ({
                   testId={`set-${setIndex}-drop-${stepIdx}-reps`}
                   className="w-16 shrink-0"
                   onChange={(nextReps) => {
-                    const nextDrops = steps.map((s, idx) =>
-                      idx === stepIdx ? { ...s, reps: nextReps } : s
-                    );
-                    onUpdateSet({ ...set, drops: nextDrops }, false);
+                    onUpdateSet((curr) => {
+                      const currSteps = curr.drops ?? [];
+                      return {
+                        ...curr,
+                        drops: currSteps.map((s, idx) =>
+                          idx === stepIdx ? { ...s, reps: nextReps } : s
+                        )
+                      };
+                    }, false);
                   }}
                 />
                 {steps.length > 2 && (
@@ -320,8 +348,13 @@ export const SetRowEditor: React.FC<SetRowEditorProps> = ({
                     type="button"
                     aria-label={`Quitar bajada ${stepIdx + 1}`}
                     onClick={() => {
-                      const nextDrops = steps.filter((_, idx) => idx !== stepIdx);
-                      onUpdateSet({ ...set, drops: nextDrops }, false);
+                      onUpdateSet((curr) => {
+                        const currSteps = curr.drops ?? [];
+                        return {
+                          ...curr,
+                          drops: currSteps.filter((_, idx) => idx !== stepIdx)
+                        };
+                      }, false);
                     }}
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400"
                   >
@@ -339,7 +372,10 @@ export const SetRowEditor: React.FC<SetRowEditorProps> = ({
             data-testid={`set-${setIndex}-add-drop`}
             onClick={() => {
               onUpdateSet(
-                { ...set, drops: [...steps, createDropsetStep()] },
+                (curr) => ({
+                  ...curr,
+                  drops: [...(curr.drops ?? []), createDropsetStep()]
+                }),
                 false
               );
             }}
@@ -355,6 +391,23 @@ export const SetRowEditor: React.FC<SetRowEditorProps> = ({
             </span>
           )}
         </div>
+
+        {livePRs.length > 0 && (
+          <div
+            data-testid={`set-${setIndex}-live-prs`}
+            className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-amber-500/20 pt-2"
+          >
+            {livePRs.map((pr) => (
+              <span
+                key={pr}
+                className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-300"
+              >
+                <Trophy className="h-3 w-3" />
+                <span>{LIVE_PR_LABELS[pr]}</span>
+              </span>
+            ))}
+          </div>
+        )}
 
         <SetTypePickerSheet
           isOpen={typeSheetOpen}
@@ -420,7 +473,9 @@ export const SetRowEditor: React.FC<SetRowEditorProps> = ({
           ariaLabel={`Peso serie ${setIndex + 1} en kg`}
           testId={`set-${setIndex}-kg`}
           className="w-16 shrink-0"
-          onChange={(nextKg) => onUpdateSet({ ...set, weightKg: nextKg }, false)}
+          onChange={(nextKg) =>
+            onUpdateSet((curr) => ({ ...curr, weightKg: nextKg }), false)
+          }
         />
 
         <IntegerRepsInput
@@ -439,7 +494,9 @@ export const SetRowEditor: React.FC<SetRowEditorProps> = ({
           }
           testId={`set-${setIndex}-reps`}
           className="w-14 shrink-0"
-          onChange={(nextReps) => onUpdateSet({ ...set, reps: nextReps }, false)}
+          onChange={(nextReps) =>
+            onUpdateSet((curr) => ({ ...curr, reps: nextReps }), false)
+          }
         />
 
         <button
@@ -487,10 +544,15 @@ export const SetRowEditor: React.FC<SetRowEditorProps> = ({
                   testId={`set-${setIndex}-mini-${miniIdx}`}
                   className="w-13 border-0 bg-transparent px-1"
                   onChange={(val) => {
-                    const nextMini = miniSets.map((m, idx) =>
-                      idx === miniIdx ? val : m
-                    );
-                    onUpdateSet({ ...set, miniSetsReps: nextMini }, false);
+                    onUpdateSet((curr) => {
+                      const currMini = curr.miniSetsReps ?? [];
+                      return {
+                        ...curr,
+                        miniSetsReps: currMini.map((m, idx) =>
+                          idx === miniIdx ? val : m
+                        )
+                      };
+                    }, false);
                   }}
                 />
                 {miniSets.length > 1 && (
@@ -498,8 +560,15 @@ export const SetRowEditor: React.FC<SetRowEditorProps> = ({
                     type="button"
                     aria-label={`Quitar mini-serie ${miniIdx + 1}`}
                     onClick={() => {
-                      const nextMini = miniSets.filter((_, idx) => idx !== miniIdx);
-                      onUpdateSet({ ...set, miniSetsReps: nextMini }, false);
+                      onUpdateSet((curr) => {
+                        const currMini = curr.miniSetsReps ?? [];
+                        return {
+                          ...curr,
+                          miniSetsReps: currMini.filter(
+                            (_, idx) => idx !== miniIdx
+                          )
+                        };
+                      }, false);
                     }}
                     className="flex h-9 w-8 items-center justify-center rounded-lg text-zinc-500 active:text-zinc-200"
                   >
@@ -514,7 +583,10 @@ export const SetRowEditor: React.FC<SetRowEditorProps> = ({
               data-testid={`set-${setIndex}-add-mini`}
               onClick={() =>
                 onUpdateSet(
-                  { ...set, miniSetsReps: [...miniSets, null] },
+                  (curr) => ({
+                    ...curr,
+                    miniSetsReps: [...(curr.miniSetsReps ?? []), null]
+                  }),
                   false
                 )
               }
@@ -524,6 +596,23 @@ export const SetRowEditor: React.FC<SetRowEditorProps> = ({
               <span>Mini-serie</span>
             </button>
           </div>
+        </div>
+      )}
+
+      {livePRs.length > 0 && (
+        <div
+          data-testid={`set-${setIndex}-live-prs`}
+          className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-amber-500/20 pt-2"
+        >
+          {livePRs.map((pr) => (
+            <span
+              key={pr}
+              className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-300"
+            >
+              <Trophy className="h-3 w-3" />
+              <span>{LIVE_PR_LABELS[pr]}</span>
+            </span>
+          ))}
         </div>
       )}
 
