@@ -546,6 +546,12 @@ export const DataBackupView: React.FC<DataBackupViewProps> = ({
             ).
           </p>
         </div>
+
+        <p className="pt-1 text-[11px] leading-relaxed text-zinc-500">
+          Ilustraciones anatómicas de ejercicios derivadas de Everkinetic /
+          open-exercise-muscles (CC BY-SA 4.0) y mapa muscular basado en
+          react-body-highlighter (MIT), almacenadas 100 % en local.
+        </p>
       </article>
     </section>
   );

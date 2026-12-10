@@ -65,6 +65,7 @@ export const ExerciseVisualCard: React.FC<ExerciseVisualCardProps> = ({
             id: exerciseId,
             name: name || 'Nuevo ejercicio',
             muscleGroup,
+            secondaryMuscles,
             equipment
           }}
           variant="hero"
@@ -78,7 +79,7 @@ export const ExerciseVisualCard: React.FC<ExerciseVisualCardProps> = ({
 
       {/* Consejo técnico breve */}
       <p className="rounded-xl border border-zinc-800/80 bg-zinc-900/70 px-3 py-2 text-xs leading-relaxed text-zinc-300">
-        <span className="font-semibold text-blue-300">Técnica: </span>
+        <span className="font-semibold text-red-400">Técnica: </span>
         {visual.cue}
       </p>
     </div>

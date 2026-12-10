@@ -3,7 +3,7 @@
 ## 1. Estado Actual del Proyecto
 - **Fase activa:** **Fase 5 completada al 100 % (v1.1: Imágenes estilo Hevy, +50 ejercicios hasta 108 y eliminación de series/ejercicios/rutinas superadas y aprobadas por el Auditor QA iOS)**.
 - **Estado de calidad final verificado:**
-  - `npm run build` (`tsc -b && vite build`): **0 errores**, rutas relativas `./` verificadas bajo subruta `/fuerza-app/`, precache Workbox activo (`14` recursos, `609.58 KiB`).
+  - `npm run build` (`tsc -b && vite build`): **0 errores**, rutas relativas `./` verificadas bajo subruta `/fuerza-app/`, precache Workbox activo (`114` recursos, `2891.27 KiB`).
   - `npm run test` (Vitest): **21/21 tests en verde** (motor matemático Epley, series especiales, PRs, volumen mensual, cobertura visual de 108 ejercicios, siembra idempotente incremental, rutinas ilimitadas, eliminación transaccional de series/bloques en historial y backup JSON).
   - `npm run test:e2e` (Playwright WebKit `390×844 @3x`): **5/5 suites E2E en verde** (`Fase 1`, `Fase 2`, `Fases 3-4`, `Subruta GitHub Pages /fuerza-app/` y `Fase 5`), `0` errores de consola, inputs `>= 16px`, botones `>= 44px`, `0` scroll horizontal y funcionamiento 100 % offline.
 - **Entrega lista para el usuario:** Workflow automático `.github/workflows/deploy.yml` para GitHub Pages y guía sin tecnicismos en `GUIA_INSTALACION_IPHONE.md`.
@@ -90,3 +90,6 @@
   - Implementado sistema visual 100 % offline (`exerciseVisuals.ts`, `ExerciseIllustration.tsx`, `MuscleMapSvg.tsx`, `ExerciseVisualCard.tsx`) con ilustración de movimiento + mapa muscular frontal/posterior y consejo técnico al abrir ejercicios en catálogo, selector, rutinas y entrenamiento activo.
   - Añadidas acciones táctiles seguras de eliminación: modo rápido `Quitar serie` por bloque, confirmación en 2 pasos al quitar bloque de ejercicio, botón `Quitar rutina` en sesión activa, botón `Eliminar rutina` en `RoutineEditorModal` y edición/borrado transaccional de series y bloques en `HistoryView`.
   - Superada la auditoría completa del **Auditor QA iOS** (`tsc -b && vite build`, `21/21` Vitest y `5/5` suites E2E WebKit `390×844 @3x` con capturas inspeccionadas y modo 100 % offline).
+- **2026-12-10 (Sesión 6 — Mejora Visual Antropomórfica con Músculos en Rojo estilo Hevy):**
+  - Reemplazados los pictogramas esquemáticos por un banco local 100 % offline de 100 ilustraciones anatómicas antropomórficas en `public/exercises/` (gris plata + músculos entrenados en rojo carmesí, derivadas de Everkinetic / `open-exercise-muscles` CC BY-SA 4.0) y mapa anatómico frontal/posterior con polígonos musculares reales resaltados en rojo (`MuscleMapSvg.tsx`, basado en `react-body-highlighter` MIT).
+  - Verificados `npm run build` (`114` recursos precacheados en Workbox, `2891.27 KiB`), `21/21` tests Vitest (incluyendo validación en disco de los 108 ejercicios) y `5/5` suites E2E WebKit `390×844` (incluyendo `/fuerza-app/` sin 404 y carga real de imágenes `naturalWidth > 100` en modo offline).

@@ -27,13 +27,28 @@ test.describe('Auditoría QA iOS — Fase 5 (Imágenes estilo Hevy, 108 Ejercici
     // 1. Verificar 108 ejercicios base y búsqueda de ejercicios nuevos
     await expect(page.getByText('108 disponibles · 0 propios')).toBeVisible();
 
+    await page.screenshot({
+      path: path.join(ARTIFACT_DIR, 'fase5_catalogo_thumbs_ios.png'),
+      fullPage: false
+    });
+
     const searchInput = page.getByTestId('search-exercises-input');
     await searchInput.fill('arnold');
     await expect(page.getByText('Press Arnold con Mancuernas')).toBeVisible();
 
-    // Abrir ejercicio para ver imagen estilo Hevy y mapa muscular
+    // Abrir ejercicio para ver imagen antropomórfica real con músculos en rojo y mapa muscular
     await page.getByText('Press Arnold con Mancuernas').click();
     await expect(page.getByTestId('exercise-illustration-hero')).toBeVisible();
+    const heroImg = page.getByTestId('exercise-illustration-img');
+    await expect(heroImg).toBeVisible();
+    await expect
+      .poll(async () =>
+        heroImg.evaluate((el) => {
+          const img = el as HTMLImageElement;
+          return img.complete && img.naturalWidth > 100;
+        })
+      )
+      .toBe(true);
     await expect(page.getByText('Técnica:')).toBeVisible();
 
     await page.screenshot({

@@ -105,8 +105,8 @@ Cada fase se ejecuta bajo el flujo obligatorio **Constructor → Auditor QA iOS*
 
 - [x] **5.1 Ampliación del Catálogo Base (`58 → 108` Ejercicios):**
   - Añadidos 50 ejercicios comunes de gimnasio en `src/db/seedExercises.ts` distribuidos por los 10 grupos musculares con siembra idempotente incremental.
-- [x] **5.2 Ilustraciones y Mapa Muscular estilo Hevy (100 % Offline):**
-  - Creado sistema SVG vectorial offline (`src/domain/exerciseVisuals.ts`, `ExerciseIllustration.tsx`, `MuscleMapSvg.tsx`, `ExerciseVisualCard.tsx`) con selector segmentado `Ilustración` / `Mapa muscular` y consejo técnico breve al abrir ejercicios en catálogo, picker, rutinas y entrenamiento activo.
+- [x] **5.2 Ilustraciones Antropomórficas y Mapa Muscular con Músculos en Rojo estilo Hevy (100 % Offline):**
+  - Incorporado banco local de 100 ilustraciones anatómicas antropomórficas (`public/exercises/ek_*.png`, derivadas de Everkinetic / open-exercise-muscles CC BY-SA 4.0) con cuerpo gris plata y musculatura entrenada resaltada en rojo carmesí sobre tarjeta limpia, más mapa anatómico frontal/posterior de polígonos musculares reales en rojo (`MuscleMapSvg.tsx`, basado en react-body-highlighter MIT) y atribución en `ATTRIBUTION.md` y `DataBackupView.tsx`.
 - [x] **5.3 Eliminación de Series, Ejercicios y Rutinas en Entreno, Rutinas e Historial:**
   - En entrenamiento activo: modo rápido `Quitar serie` por bloque (incluyendo última serie), eliminación de bloque con confirmación en 2 pasos, botón `Quitar rutina` para desvincular la rutina a sesión libre y cabecera táctil para abrir la ficha visual del ejercicio.
   - En editor de rutinas: botón `Eliminar rutina` con confirmación en 2 pasos.
