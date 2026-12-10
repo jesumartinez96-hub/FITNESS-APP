@@ -1,4 +1,4 @@
-import { Check, Plus, Trophy, X } from 'lucide-react';
+import { Check, Plus, Trash2, Trophy, X } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   calculateSetVolumeKg,
@@ -163,6 +163,7 @@ interface SetRowEditorProps {
   previousSet?: PerformedSet;
   livePRs?: PRBadgeType[];
   canDelete: boolean;
+  isDeleteMode?: boolean;
   onUpdateSet: (
     updater: (current: PerformedSet) => PerformedSet,
     justCompleted: boolean
@@ -178,6 +179,7 @@ export const SetRowEditor: React.FC<SetRowEditorProps> = ({
   previousSet,
   livePRs = [],
   canDelete,
+  isDeleteMode = false,
   onUpdateSet,
   onDeleteSet,
   onValidationNotice
@@ -273,19 +275,31 @@ export const SetRowEditor: React.FC<SetRowEditorProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            data-testid={`set-complete-btn-${setIndex}`}
-            onClick={handleToggleComplete}
-            aria-label={set.completed ? 'Desmarcar serie' : 'Completar serie Dropset'}
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border font-bold ${
-              set.completed
-                ? 'border-emerald-400 bg-emerald-500 text-zinc-950'
-                : 'border-zinc-700 bg-zinc-900 text-zinc-400 active:bg-zinc-800'
-            }`}
-          >
-            <Check className="h-5 w-5 stroke-[2.6]" />
-          </button>
+          {isDeleteMode ? (
+            <button
+              type="button"
+              data-testid={`set-inline-delete-${setIndex}`}
+              onClick={onDeleteSet}
+              aria-label={`Eliminar serie ${setIndex + 1}`}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-rose-500/50 bg-rose-600/20 text-rose-300 active:bg-rose-600 active:text-white"
+            >
+              <Trash2 className="h-5 w-5" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              data-testid={`set-complete-btn-${setIndex}`}
+              onClick={handleToggleComplete}
+              aria-label={set.completed ? 'Desmarcar serie' : 'Completar serie Dropset'}
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border font-bold ${
+                set.completed
+                  ? 'border-emerald-400 bg-emerald-500 text-zinc-950'
+                  : 'border-zinc-700 bg-zinc-900 text-zinc-400 active:bg-zinc-800'
+              }`}
+            >
+              <Check className="h-5 w-5 stroke-[2.6]" />
+            </button>
+          )}
         </div>
 
         <div className="space-y-2">
@@ -499,19 +513,31 @@ export const SetRowEditor: React.FC<SetRowEditorProps> = ({
           }
         />
 
-        <button
-          type="button"
-          data-testid={`set-complete-btn-${setIndex}`}
-          onClick={handleToggleComplete}
-          aria-label={set.completed ? 'Desmarcar serie' : 'Completar serie'}
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border font-bold ${
-            set.completed
-              ? 'border-emerald-400 bg-emerald-500 text-zinc-950'
-              : 'border-zinc-700 bg-zinc-900 text-zinc-400 active:bg-zinc-800'
-          }`}
-        >
-          <Check className="h-5 w-5 stroke-[2.6]" />
-        </button>
+        {isDeleteMode ? (
+          <button
+            type="button"
+            data-testid={`set-inline-delete-${setIndex}`}
+            onClick={onDeleteSet}
+            aria-label={`Eliminar serie ${setIndex + 1}`}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-rose-500/50 bg-rose-600/20 text-rose-300 active:bg-rose-600 active:text-white"
+          >
+            <Trash2 className="h-5 w-5" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            data-testid={`set-complete-btn-${setIndex}`}
+            onClick={handleToggleComplete}
+            aria-label={set.completed ? 'Desmarcar serie' : 'Completar serie'}
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border font-bold ${
+              set.completed
+                ? 'border-emerald-400 bg-emerald-500 text-zinc-950'
+                : 'border-zinc-700 bg-zinc-900 text-zinc-400 active:bg-zinc-800'
+            }`}
+          >
+            <Check className="h-5 w-5 stroke-[2.6]" />
+          </button>
+        )}
       </div>
 
       {/* Chips rápidos de Mini-series para Rest-Pause (RP) y Myo-Reps (MYO) — Decisión 1A */}

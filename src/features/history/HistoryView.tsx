@@ -5,13 +5,16 @@ import {
   ChevronUp,
   Clock,
   Dumbbell,
+  Edit3,
   Trash2,
   Trophy
 } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import { db } from '../../db/database';
 import {
+  deleteExerciseBlockFromFinishedWorkout,
   deleteFinishedWorkout,
+  deleteSetFromFinishedWorkout,
   listFinishedWorkouts
 } from '../../db/repositories/workoutRepository';
 import {
@@ -48,6 +51,8 @@ function formatDuration(seconds: number): string {
 export const HistoryView: React.FC = () => {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [editingWorkoutId, setEditingWorkoutId] = useState<string | null>(null);
+  const [confirmDeleteItemKey, setConfirmDeleteItemKey] = useState<string | null>(null);
 
   const workouts = useLiveQuery(async () => listFinishedWorkouts(), [], []);
   const allExercises = useLiveQuery(async () => db.exercises.toArray(), [], []);
@@ -71,6 +76,37 @@ export const HistoryView: React.FC = () => {
     setConfirmDeleteId(null);
     if (expandedId === workoutId) {
       setExpandedId(null);
+    }
+    if (editingWorkoutId === workoutId) {
+      setEditingWorkoutId(null);
+    }
+  };
+
+  const handleDeleteBlock = async (workoutId: string, blockId: string) => {
+    const key = `block:${blockId}`;
+    if (confirmDeleteItemKey !== key) {
+      setConfirmDeleteItemKey(key);
+      return;
+    }
+    const updated = await deleteExerciseBlockFromFinishedWorkout(workoutId, blockId);
+    setConfirmDeleteItemKey(null);
+    if (!updated) {
+      setExpandedId(null);
+      setEditingWorkoutId(null);
+    }
+  };
+
+  const handleDeleteSet = async (workoutId: string, blockId: string, setId: string) => {
+    const key = `set:${setId}`;
+    if (confirmDeleteItemKey !== key) {
+      setConfirmDeleteItemKey(key);
+      return;
+    }
+    const updated = await deleteSetFromFinishedWorkout(workoutId, blockId, setId);
+    setConfirmDeleteItemKey(null);
+    if (!updated) {
+      setExpandedId(null);
+      setEditingWorkoutId(null);
     }
   };
 
@@ -197,9 +233,36 @@ export const HistoryView: React.FC = () => {
                 {/* Detalle completo expandido */}
                 {isExpanded && (
                   <div className="space-y-3 border-t border-zinc-800 px-4 pt-3 pb-4">
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        data-testid={`history-edit-toggle-${workout.id}`}
+                        onClick={() => {
+                          setConfirmDeleteItemKey(null);
+                          setEditingWorkoutId(
+                            editingWorkoutId === workout.id ? null : workout.id
+                          );
+                        }}
+                        className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold ${
+                          editingWorkoutId === workout.id
+                            ? 'border-blue-500 bg-blue-600 text-white'
+                            : 'border-zinc-700 bg-zinc-950 text-zinc-200 active:bg-zinc-800'
+                        }`}
+                      >
+                        <Edit3 className="h-3.5 w-3.5" />
+                        <span>
+                          {editingWorkoutId === workout.id
+                            ? 'Terminar edición'
+                            : 'Editar / Eliminar series'}
+                        </span>
+                      </button>
+                    </div>
+
                     {workout.exercises.map((block) => {
                       const exName =
                         exercisesById.get(block.exerciseId)?.name ?? 'Ejercicio';
+                      const isEditingThisWorkout = editingWorkoutId === workout.id;
+                      const blockConfirmKey = `block:${block.id}`;
                       let normalIdx = 0;
 
                       return (
@@ -207,8 +270,31 @@ export const HistoryView: React.FC = () => {
                           key={block.id}
                           className="rounded-xl border border-zinc-800/80 bg-zinc-950/60 p-3"
                         >
-                          <div className="text-sm font-bold text-blue-400">
-                            {exName}
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0 flex-1 truncate text-sm font-bold text-blue-400">
+                              {exName}
+                            </div>
+                            {isEditingThisWorkout && (
+                              <button
+                                type="button"
+                                data-testid={`history-delete-block-${block.id}`}
+                                onClick={() =>
+                                  void handleDeleteBlock(workout.id, block.id)
+                                }
+                                className={`flex min-h-11 shrink-0 items-center gap-1 rounded-xl border px-2.5 text-xs font-bold ${
+                                  confirmDeleteItemKey === blockConfirmKey
+                                    ? 'border-rose-500 bg-rose-600 text-white'
+                                    : 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+                                }`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                <span>
+                                  {confirmDeleteItemKey === blockConfirmKey
+                                    ? 'Confirmar'
+                                    : 'Quitar'}
+                                </span>
+                              </button>
+                            )}
                           </div>
                           {block.notes.length > 0 && (
                             <p className="mt-1 text-xs text-zinc-400">
@@ -223,6 +309,7 @@ export const HistoryView: React.FC = () => {
                                 set.type,
                                 set.type === 'warmup' ? 0 : normalIdx
                               );
+                              const setConfirmKey = `set:${set.id}`;
 
                               return (
                                 <li
@@ -240,19 +327,47 @@ export const HistoryView: React.FC = () => {
                                     </span>
                                   </div>
 
-                                  {set.achievedPRs && set.achievedPRs.length > 0 && (
-                                    <div className="flex flex-wrap gap-1">
-                                      {set.achievedPRs.map((pr) => (
-                                        <span
-                                          key={pr}
-                                          className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300"
-                                        >
-                                          <Trophy className="h-2.5 w-2.5" />
-                                          {PR_LABELS[pr]}
-                                        </span>
-                                      ))}
-                                    </div>
-                                  )}
+                                  <div className="flex items-center gap-2">
+                                    {set.achievedPRs && set.achievedPRs.length > 0 && (
+                                      <div className="flex flex-wrap gap-1">
+                                        {set.achievedPRs.map((pr) => (
+                                          <span
+                                            key={pr}
+                                            className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300"
+                                          >
+                                            <Trophy className="h-2.5 w-2.5" />
+                                            {PR_LABELS[pr]}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    )}
+
+                                    {isEditingThisWorkout && (
+                                      <button
+                                        type="button"
+                                        data-testid={`history-delete-set-${set.id}`}
+                                        onClick={() =>
+                                          void handleDeleteSet(
+                                            workout.id,
+                                            block.id,
+                                            set.id
+                                          )
+                                        }
+                                        aria-label="Eliminar serie del historial"
+                                        className={`flex h-11 min-w-11 items-center justify-center rounded-xl border px-2 text-xs font-bold ${
+                                          confirmDeleteItemKey === setConfirmKey
+                                            ? 'border-rose-500 bg-rose-600 text-white'
+                                            : 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+                                        }`}
+                                      >
+                                        {confirmDeleteItemKey === setConfirmKey ? (
+                                          'Borrar'
+                                        ) : (
+                                          <Trash2 className="h-4 w-4" />
+                                        )}
+                                      </button>
+                                    )}
+                                  </div>
                                 </li>
                               );
                             })}

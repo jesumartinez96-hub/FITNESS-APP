@@ -272,7 +272,7 @@ test.describe('Auditoría QA iOS — Fases 3 y 4 (PRs en vivo, Gráficas 1RM y V
       await page.goto(`http://localhost:${port}/fuerza-app/`);
       await expect(page.getByRole('heading', { name: 'Entrenar' })).toBeVisible();
       await page.getByTestId('nav-ejercicios').click();
-      await expect(page.getByText('58 disponibles · 0 propios')).toBeVisible();
+      await expect(page.getByText('108 disponibles · 0 propios')).toBeVisible();
       expect(failedUrls).toEqual([]);
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));

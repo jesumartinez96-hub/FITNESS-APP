@@ -1,11 +1,11 @@
 # MEMORY.md — Memoria Viva del Proyecto
 
 ## 1. Estado Actual del Proyecto
-- **Fase activa:** **Versión 1.0 completada al 100 % (Fases 0, 1, 2, 3 y 4 superadas y aprobadas por el Auditor QA iOS)**.
+- **Fase activa:** **Fase 5 completada al 100 % (v1.1: Imágenes estilo Hevy, +50 ejercicios hasta 108 y eliminación de series/ejercicios/rutinas superadas y aprobadas por el Auditor QA iOS)**.
 - **Estado de calidad final verificado:**
-  - `npm run build` (`tsc -b && vite build`): **0 errores**, rutas relativas `./` verificadas bajo subruta `/fuerza-app/`, precache Workbox activo (`14` recursos, `147 KiB` gzip).
-  - `npm run test` (Vitest): **17/17 tests en verde** (motor matemático Epley, series especiales, PRs, volumen mensual, rutinas ilimitadas, transacciones de entrenamiento y ciclo completo de exportación/restauración JSON).
-  - `npm run test:e2e` (Playwright WebKit `390×844 @3x`): **4/4 suites E2E en verde** (`Fase 1`, `Fase 2`, `Fases 3-4` y `Subruta GitHub Pages /fuerza-app/`), `0` errores de consola, inputs `>= 16px`, botones `>= 44px`, insignias PR en vivo, gráficas táctiles adaptativas, restauración JSON validada y funcionamiento 100 % offline en las 5 secciones.
+  - `npm run build` (`tsc -b && vite build`): **0 errores**, rutas relativas `./` verificadas bajo subruta `/fuerza-app/`, precache Workbox activo (`14` recursos, `609.58 KiB`).
+  - `npm run test` (Vitest): **21/21 tests en verde** (motor matemático Epley, series especiales, PRs, volumen mensual, cobertura visual de 108 ejercicios, siembra idempotente incremental, rutinas ilimitadas, eliminación transaccional de series/bloques en historial y backup JSON).
+  - `npm run test:e2e` (Playwright WebKit `390×844 @3x`): **5/5 suites E2E en verde** (`Fase 1`, `Fase 2`, `Fases 3-4`, `Subruta GitHub Pages /fuerza-app/` y `Fase 5`), `0` errores de consola, inputs `>= 16px`, botones `>= 44px`, `0` scroll horizontal y funcionamiento 100 % offline.
 - **Entrega lista para el usuario:** Workflow automático `.github/workflows/deploy.yml` para GitHub Pages y guía sin tecnicismos en `GUIA_INSTALACION_IPHONE.md`.
 
 ---
@@ -85,3 +85,8 @@
   - Implementada detección de **PRs en vivo** en cada fila del entrenamiento activo y pestaña completa de **Progreso** con gráficas SVG táctiles adaptativas de **Evolución de 1RM (Epley)** y **Volumen Mensual** (sin calentamiento y sin límite de meses).
   - Implementado módulo de **Copia de Seguridad JSON** (descarga directa + hoja nativa Compartir de iOS para Archivos/AirDrop + importación validada con confirmación previa y transacción atómica de 6 tablas), preferencias de gimnasio, workflow `.github/workflows/deploy.yml` para **GitHub Pages** y `GUIA_INSTALACION_IPHONE.md`.
   - Superada la auditoría final del **Auditor QA iOS** (`17/17` tests Vitest + `4/4` suites E2E en motor Safari WebKit `390×844` incluyendo verificación de subruta `/fuerza-app/` sin 404 y modo 100 % offline).
+- **2026-12-10 (Sesión 5 — Fase 5, Imágenes estilo Hevy, 108 Ejercicios y Eliminación en Entreno/Rutinas/Historial):**
+  - Ampliado `INITIAL_EXERCISES_SEED` con 50 ejercicios comunes de gimnasio en español (`58 → 108`) conservando intactos los IDs previos y asegurando siembra incremental idempotente.
+  - Implementado sistema visual 100 % offline (`exerciseVisuals.ts`, `ExerciseIllustration.tsx`, `MuscleMapSvg.tsx`, `ExerciseVisualCard.tsx`) con ilustración de movimiento + mapa muscular frontal/posterior y consejo técnico al abrir ejercicios en catálogo, selector, rutinas y entrenamiento activo.
+  - Añadidas acciones táctiles seguras de eliminación: modo rápido `Quitar serie` por bloque, confirmación en 2 pasos al quitar bloque de ejercicio, botón `Quitar rutina` en sesión activa, botón `Eliminar rutina` en `RoutineEditorModal` y edición/borrado transaccional de series y bloques en `HistoryView`.
+  - Superada la auditoría completa del **Auditor QA iOS** (`tsc -b && vite build`, `21/21` Vitest y `5/5` suites E2E WebKit `390×844 @3x` con capturas inspeccionadas y modo 100 % offline).

@@ -13,6 +13,7 @@ import {
   type MuscleGroup
 } from '../../domain/models';
 import { parseRepsInput } from '../../services/numberParser';
+import { ExerciseVisualCard } from './ExerciseVisualCard';
 
 interface ExerciseFormModalProps {
   isOpen: boolean;
@@ -182,6 +183,15 @@ export const ExerciseFormModal: React.FC<ExerciseFormModalProps> = ({
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4 pb-3">
+          {/* Imagen estilo Hevy + mapa muscular interactivo */}
+          <ExerciseVisualCard
+            exerciseId={exerciseToEdit?.id ?? 'ex_custom_preview'}
+            name={isBaseCatalogExercise ? exerciseToEdit.name : name}
+            muscleGroup={isBaseCatalogExercise ? exerciseToEdit.muscleGroup : muscleGroup}
+            secondaryMuscles={exerciseToEdit?.secondaryMuscles}
+            equipment={isBaseCatalogExercise ? exerciseToEdit.equipment : equipment}
+          />
+
           {isBaseCatalogExercise ? (
             <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-3.5">
               <div className="text-base font-semibold text-zinc-100">

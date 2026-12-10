@@ -376,3 +376,190 @@ export async function deleteFinishedWorkout(
     await targetDb.exerciseLogs.where('workoutId').equals(workoutId).delete();
   });
 }
+
+/**
+ * Reconstruye un bloque anotado con PRs y su ExerciseLogEntry frente al historial previo
+ * al instante del entrenamiento (`performedAt < finishedAt`).
+ */
+async function rebuildExerciseBlockAndLog(
+  workoutId: string,
+  finishedAt: number,
+  block: WorkoutExerciseBlock,
+  priorBaselineOverride: ExercisePRBaseline | undefined,
+  targetDb: HevyLocalPWA_DB
+): Promise<{
+  annotatedBlock: WorkoutExerciseBlock;
+  logEntry: ExerciseLogEntry;
+  updatedBaseline: ExercisePRBaseline;
+  prsCount: number;
+}> {
+  let baseline = priorBaselineOverride;
+  if (!baseline) {
+    const allLogs = await targetDb.exerciseLogs
+      .where('exerciseId')
+      .equals(block.exerciseId)
+      .toArray();
+    const priorLogs = allLogs.filter(
+      (l) => l.workoutId !== workoutId && l.performedAt < finishedAt
+    );
+    baseline = buildPRBaselineFromLogs(priorLogs);
+  }
+
+  const prResult = evaluateSessionSetsPRs(block.sets, baseline);
+  const annotatedBlock: WorkoutExerciseBlock = {
+    ...block,
+    sets: prResult.annotatedSets
+  };
+  const logEntry: ExerciseLogEntry = {
+    id: `${workoutId}_${block.id}`,
+    workoutId,
+    exerciseId: block.exerciseId,
+    performedAt: finishedAt,
+    notesSnapshot: block.notes,
+    sets: prResult.annotatedSets,
+    bestWeightKg: prResult.sessionStats.bestWeightKg,
+    bestEstimated1RMKg: prResult.sessionStats.bestEstimated1RMKg,
+    bestSetVolumeKg: prResult.sessionStats.bestSetVolumeKg,
+    totalEffectiveVolumeKg: prResult.sessionStats.totalEffectiveVolumeKg
+  };
+
+  return {
+    annotatedBlock,
+    logEntry,
+    updatedBaseline: prResult.updatedBaseline,
+    prsCount: prResult.totalPRsCount
+  };
+}
+
+/**
+ * Elimina de forma transaccional una serie concreta de un entrenamiento finalizado
+ * y recalcula volumen efectivo, PRs y exerciseLogs. Si el bloque o el entreno quedan vacíos,
+ * los elimina limpiamente.
+ */
+export async function deleteSetFromFinishedWorkout(
+  workoutId: string,
+  blockId: string,
+  setId: string,
+  targetDb: HevyLocalPWA_DB = db
+): Promise<Workout | null> {
+  return targetDb.transaction(
+    'rw',
+    [targetDb.workouts, targetDb.exerciseLogs],
+    async () => {
+      const workout = await targetDb.workouts.get(workoutId);
+      if (!workout) return null;
+
+      const updatedBlocks: WorkoutExerciseBlock[] = [];
+      for (const block of workout.exercises) {
+        if (block.id !== blockId) {
+          updatedBlocks.push(block);
+          continue;
+        }
+        const remainingSets = block.sets.filter((s) => s.id !== setId);
+        if (remainingSets.length > 0) {
+          updatedBlocks.push({ ...block, sets: remainingSets });
+        }
+      }
+
+      if (updatedBlocks.length === 0) {
+        await targetDb.workouts.delete(workoutId);
+        await targetDb.exerciseLogs.where('workoutId').equals(workoutId).delete();
+        return null;
+      }
+
+      await targetDb.exerciseLogs.where('workoutId').equals(workoutId).delete();
+
+      const baselineCache = new Map<string, ExercisePRBaseline>();
+      const annotatedBlocks: WorkoutExerciseBlock[] = [];
+      const newLogs: ExerciseLogEntry[] = [];
+      let totalPRs = 0;
+
+      for (const block of updatedBlocks) {
+        const rebuilt = await rebuildExerciseBlockAndLog(
+          workoutId,
+          workout.finishedAt,
+          block,
+          baselineCache.get(block.exerciseId),
+          targetDb
+        );
+        baselineCache.set(block.exerciseId, rebuilt.updatedBaseline);
+        annotatedBlocks.push(rebuilt.annotatedBlock);
+        newLogs.push(rebuilt.logEntry);
+        totalPRs += rebuilt.prsCount;
+      }
+
+      const totals = calculateWorkoutTotals(annotatedBlocks);
+      const nextWorkout: Workout = {
+        ...workout,
+        totalVolumeKg: totals.totalVolumeKg,
+        effectiveSetsCount: totals.effectiveSetsCount,
+        prsCount: totalPRs,
+        exercises: annotatedBlocks
+      };
+
+      await targetDb.workouts.put(nextWorkout);
+      await targetDb.exerciseLogs.bulkPut(newLogs);
+      return nextWorkout;
+    }
+  );
+}
+
+/**
+ * Elimina de forma transaccional un bloque completo de ejercicio de un entrenamiento
+ * finalizado y recalcula totales y registros indexados.
+ */
+export async function deleteExerciseBlockFromFinishedWorkout(
+  workoutId: string,
+  blockId: string,
+  targetDb: HevyLocalPWA_DB = db
+): Promise<Workout | null> {
+  return targetDb.transaction(
+    'rw',
+    [targetDb.workouts, targetDb.exerciseLogs],
+    async () => {
+      const workout = await targetDb.workouts.get(workoutId);
+      if (!workout) return null;
+
+      const updatedBlocks = workout.exercises.filter((b) => b.id !== blockId);
+      if (updatedBlocks.length === 0) {
+        await targetDb.workouts.delete(workoutId);
+        await targetDb.exerciseLogs.where('workoutId').equals(workoutId).delete();
+        return null;
+      }
+
+      await targetDb.exerciseLogs.where('workoutId').equals(workoutId).delete();
+
+      const baselineCache = new Map<string, ExercisePRBaseline>();
+      const annotatedBlocks: WorkoutExerciseBlock[] = [];
+      const newLogs: ExerciseLogEntry[] = [];
+      let totalPRs = 0;
+
+      for (const block of updatedBlocks) {
+        const rebuilt = await rebuildExerciseBlockAndLog(
+          workoutId,
+          workout.finishedAt,
+          block,
+          baselineCache.get(block.exerciseId),
+          targetDb
+        );
+        baselineCache.set(block.exerciseId, rebuilt.updatedBaseline);
+        annotatedBlocks.push(rebuilt.annotatedBlock);
+        newLogs.push(rebuilt.logEntry);
+        totalPRs += rebuilt.prsCount;
+      }
+
+      const totals = calculateWorkoutTotals(annotatedBlocks);
+      const nextWorkout: Workout = {
+        ...workout,
+        totalVolumeKg: totals.totalVolumeKg,
+        effectiveSetsCount: totals.effectiveSetsCount,
+        prsCount: totalPRs,
+        exercises: annotatedBlocks
+      };
+
+      await targetDb.workouts.put(nextWorkout);
+      await targetDb.exerciseLogs.bulkPut(newLogs);
+      return nextWorkout;
+    }
+  );
+}

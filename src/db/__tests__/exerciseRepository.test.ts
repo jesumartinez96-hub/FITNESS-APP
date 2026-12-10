@@ -21,22 +21,60 @@ describe('Persistencia Dexie.js: Catálogo inicial y ejercicios personalizados',
     await testDb.delete();
   });
 
-  it('siembra los 58 ejercicios base en español de forma idempotente sin duplicar', async () => {
+  it('siembra los 108 ejercicios base en español de forma idempotente sin duplicar ni perder los 10 músculos', async () => {
+    expect(INITIAL_EXERCISES_SEED).toHaveLength(108);
+
+    const ids = new Set(INITIAL_EXERCISES_SEED.map((e) => e.id));
+    expect(ids.size).toBe(108);
+
+    const names = new Set(INITIAL_EXERCISES_SEED.map((e) => e.name.toLowerCase().trim()));
+    expect(names.size).toBe(108);
+
+    const groups = new Set(INITIAL_EXERCISES_SEED.map((e) => e.muscleGroup));
+    expect(groups.size).toBe(10);
+
     const firstLoad = await listActiveExercises({}, testDb);
-    expect(firstLoad).toHaveLength(INITIAL_EXERCISES_SEED.length);
+    expect(firstLoad).toHaveLength(108);
 
     // Ejecutar de nuevo la semilla no duplica ni altera registros existentes
     await ensureDatabaseSeeded(testDb);
     const secondLoad = await listActiveExercises({}, testDb);
-    expect(secondLoad).toHaveLength(INITIAL_EXERCISES_SEED.length);
+    expect(secondLoad).toHaveLength(108);
   });
 
-  it('filtra por grupo muscular y busca ignorando tildes en español', async () => {
+  it('permite sembrar incrementalmente una base antigua hasta 108 ejercicios sin sobrescribir notas', async () => {
+    // Simular una base antigua eliminando algunos ejercicios añadidos y guardando nota en un ejercicio base
+    await updateExercise('ex_press_banca_barra', { notes: 'Nota preservada' }, testDb);
+    await testDb.exercises.bulkDelete([
+      'ex_press_arnold',
+      'ex_aperturas_pec_deck',
+      'ex_press_pallof_polea',
+      'ex_peso_muerto_sumo'
+    ]);
+    expect(await listActiveExercises({}, testDb)).toHaveLength(104);
+
+    await ensureDatabaseSeeded(testDb);
+    expect(await listActiveExercises({}, testDb)).toHaveLength(108);
+
+    const bench = await testDb.exercises.get('ex_press_banca_barra');
+    expect(bench?.notes).toBe('Nota preservada');
+  });
+
+  it('filtra por grupo muscular y busca nuevos ejercicios ignorando tildes en español', async () => {
     const jalonResults = await listActiveExercises({ query: 'jalon' }, testDb);
-    expect(jalonResults.some((e) => e.name === 'Jalón al Pecho en Polea')).toBe(true);
+    expect(jalonResults.some((e) => e.name === 'Jalón al Pecho con Agarre Estrecho (Triángulo)')).toBe(true);
+
+    const arnoldResults = await listActiveExercises({ query: 'arnold' }, testDb);
+    expect(arnoldResults.some((e) => e.id === 'ex_press_arnold')).toBe(true);
+
+    const pecDeckResults = await listActiveExercises({ query: 'pec deck' }, testDb);
+    expect(pecDeckResults.some((e) => e.id === 'ex_aperturas_pec_deck')).toBe(true);
+
+    const pallofResults = await listActiveExercises({ query: 'pallof' }, testDb);
+    expect(pallofResults.some((e) => e.id === 'ex_press_pallof_polea')).toBe(true);
 
     const pechoResults = await listActiveExercises({ muscleGroup: 'Pecho' }, testDb);
-    expect(pechoResults.length).toBeGreaterThanOrEqual(7);
+    expect(pechoResults.length).toBeGreaterThanOrEqual(13);
     expect(pechoResults.every((e) => e.muscleGroup === 'Pecho')).toBe(true);
   });
 

@@ -24,9 +24,9 @@ test.describe('Auditoría QA iOS — Fase 1 (WebKit 390x844)', () => {
     await page.goto('/');
     await page.getByTestId('nav-ejercicios').click();
 
-    // 1. Verificar carga del catálogo inicial en español (58 ejercicios base)
+    // 1. Verificar carga del catálogo inicial en español (108 ejercicios base)
     await expect(page.getByRole('heading', { name: 'Ejercicios' })).toBeVisible();
-    await expect(page.getByText('58 disponibles · 0 propios')).toBeVisible();
+    await expect(page.getByText('108 disponibles · 0 propios')).toBeVisible();
 
     // Captura visual 1: Catálogo inicial en viewport iPhone 390x844
     await page.screenshot({
@@ -97,12 +97,12 @@ test.describe('Auditoría QA iOS — Fase 1 (WebKit 390x844)', () => {
     await page.getByRole('button', { name: 'Crear ejercicio' }).click();
     await expect(modalDialog).toBeHidden();
 
-    await expect(page.getByText('59 disponibles · 1 propio')).toBeVisible();
+    await expect(page.getByText('109 disponibles · 1 propio')).toBeVisible();
 
     // 6. Persistencia real en IndexedDB tras recarga completa de página
     await page.reload();
     await page.getByTestId('nav-ejercicios').click();
-    await expect(page.getByText('59 disponibles · 1 propio')).toBeVisible();
+    await expect(page.getByText('109 disponibles · 1 propio')).toBeVisible();
     await page.getByTestId('filter-only-custom').click();
     await expect(page.getByText('1 disponible · 1 propio')).toBeVisible();
     await expect(page.getByText('Press Vikingo en Multipower')).toBeVisible();
@@ -120,7 +120,7 @@ test.describe('Auditoría QA iOS — Fase 1 (WebKit 390x844)', () => {
     await page.getByTestId('nav-ejercicios').click();
 
     await expect(page.getByRole('heading', { name: 'Ejercicios' })).toBeVisible();
-    await expect(page.getByText('59 disponibles · 1 propio')).toBeVisible();
+    await expect(page.getByText('109 disponibles · 1 propio')).toBeVisible();
     await page.getByTestId('filter-only-custom').click();
     await expect(page.getByText('1 disponible · 1 propio')).toBeVisible();
     await expect(page.getByText('Press Vikingo en Multipower')).toBeVisible();
@@ -131,9 +131,9 @@ test.describe('Auditoría QA iOS — Fase 1 (WebKit 390x844)', () => {
       fullPage: false
     });
 
-    // Pulsar "Todos" restablece el filtro mostrando los 59 ejercicios
+    // Pulsar "Todos" restablece el filtro mostrando los 109 ejercicios
     await page.getByRole('button', { name: 'Todos', exact: true }).click();
-    await expect(page.getByText('59 disponibles · 1 propio')).toBeVisible();
+    await expect(page.getByText('109 disponibles · 1 propio')).toBeVisible();
 
     await context.setOffline(false);
 

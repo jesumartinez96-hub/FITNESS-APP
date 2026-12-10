@@ -10,7 +10,9 @@ import {
   listRoutines
 } from '../repositories/routineRepository';
 import {
+  deleteExerciseBlockFromFinishedWorkout,
   deleteFinishedWorkout,
+  deleteSetFromFinishedWorkout,
   finishActiveWorkout,
   getLatestExerciseLog,
   listFinishedWorkouts,
@@ -180,5 +182,70 @@ describe('Rutinas ilimitadas y ciclo transaccional de Entrenamiento Activo -> Hi
     expect(await listFinishedWorkouts(testDb)).toHaveLength(1);
     const restoredLastLog = await getLatestExerciseLog('ex_press_banca_barra', testDb);
     expect(restoredLastLog?.workoutId).toBe(finished1.id);
+  });
+
+  it('permite eliminar series individuales o bloques completos de un entreno finalizado recalculando volumen, PRs y logs', async () => {
+    const active = await startEmptyWorkout('Torso completo', testDb);
+    active.exercises.push(
+      {
+        id: 'blk_bench',
+        exerciseId: 'ex_press_banca_barra',
+        restSeconds: 120,
+        notes: '',
+        sets: [
+          { id: 's_b1', type: 'normal', weightKg: 80, reps: 10, completed: true },
+          { id: 's_b2', type: 'normal', weightKg: 100, reps: 5, completed: true }
+        ]
+      },
+      {
+        id: 'blk_row',
+        exerciseId: 'ex_remo_con_barra',
+        restSeconds: 120,
+        notes: '',
+        sets: [{ id: 's_r1', type: 'normal', weightKg: 70, reps: 10, completed: true }]
+      }
+    );
+
+    await saveActiveWorkout(active, testDb);
+    const saved = await finishActiveWorkout(active.startedAt + 1200_000, testDb);
+    expect(saved.totalVolumeKg).toBe(2000); // 800 + 500 + 700
+    expect(saved.effectiveSetsCount).toBe(3);
+
+    // 1. Eliminar la serie s_b2 (100x5 = 500 kg) -> volumen baja a 1500 kg y bestWeight baja a 80
+    const afterSetDelete = await deleteSetFromFinishedWorkout(
+      saved.id,
+      'blk_bench',
+      's_b2',
+      testDb
+    );
+    expect(afterSetDelete).not.toBeNull();
+    expect(afterSetDelete?.totalVolumeKg).toBe(1500);
+    expect(afterSetDelete?.effectiveSetsCount).toBe(2);
+
+    const benchLogAfter = await getLatestExerciseLog('ex_press_banca_barra', testDb);
+    expect(benchLogAfter?.bestWeightKg).toBe(80);
+    expect(benchLogAfter?.totalEffectiveVolumeKg).toBe(800);
+
+    // 2. Eliminar el bloque completo de remo -> solo queda banca (800 kg) y se borra su exerciseLog
+    const afterBlockDelete = await deleteExerciseBlockFromFinishedWorkout(
+      saved.id,
+      'blk_row',
+      testDb
+    );
+    expect(afterBlockDelete).not.toBeNull();
+    expect(afterBlockDelete?.totalVolumeKg).toBe(800);
+    expect(afterBlockDelete?.exercises).toHaveLength(1);
+    expect(await getLatestExerciseLog('ex_remo_con_barra', testDb)).toBeUndefined();
+
+    // 3. Eliminar la última serie restante elimina el entrenamiento completo
+    const afterLastSet = await deleteSetFromFinishedWorkout(
+      saved.id,
+      'blk_bench',
+      's_b1',
+      testDb
+    );
+    expect(afterLastSet).toBeNull();
+    expect(await listFinishedWorkouts(testDb)).toHaveLength(0);
+    expect(await getLatestExerciseLog('ex_press_banca_barra', testDb)).toBeUndefined();
   });
 });

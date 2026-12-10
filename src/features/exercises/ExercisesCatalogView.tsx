@@ -21,6 +21,7 @@ import {
   ExerciseFormModal,
   formatRestSecondsLabel
 } from './ExerciseFormModal';
+import { ExerciseIllustration } from './ExerciseIllustration';
 
 export const ExercisesCatalogView: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -200,8 +201,10 @@ export const ExercisesCatalogView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => openEditModal(exercise)}
-                className="flex min-h-[72px] w-full items-center justify-between gap-3 rounded-2xl border border-zinc-800/90 bg-zinc-900/90 px-4 py-3 text-left transition-colors active:bg-zinc-800/90"
+                className="flex min-h-[72px] w-full items-center justify-between gap-3 rounded-2xl border border-zinc-800/90 bg-zinc-900/90 px-3.5 py-3 text-left transition-colors active:bg-zinc-800/90"
               >
+                <ExerciseIllustration exercise={exercise} variant="thumb" />
+
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="truncate text-base font-semibold text-zinc-100">

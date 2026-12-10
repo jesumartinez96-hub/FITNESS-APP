@@ -464,6 +464,408 @@ export const INITIAL_EXERCISES_SEED: readonly SeedExerciseDef[] = [
     secondaryMuscles: ['Bíceps'],
     equipment: 'Barra',
     defaultRestSeconds: 75
+  },
+
+  // =========================================================================
+  // AMPLIACIÓN CATÁLOGO (+50 EJERCICIOS COMUNES DE GIMNASIO)
+  // =========================================================================
+
+  // PECHO (+6)
+  {
+    id: 'ex_aperturas_pec_deck',
+    name: 'Aperturas en Máquina (Pec Deck)',
+    muscleGroup: 'Pecho',
+    equipment: 'Máquina',
+    defaultRestSeconds: 75
+  },
+  {
+    id: 'ex_aperturas_mancuernas_plano',
+    name: 'Aperturas con Mancuernas en Banco Plano',
+    muscleGroup: 'Pecho',
+    equipment: 'Mancuernas',
+    defaultRestSeconds: 75
+  },
+  {
+    id: 'ex_press_declinado_barra',
+    name: 'Press Declinado con Barra',
+    muscleGroup: 'Pecho',
+    secondaryMuscles: ['Tríceps', 'Hombros'],
+    equipment: 'Barra',
+    defaultRestSeconds: 120
+  },
+  {
+    id: 'ex_press_inclinado_multipower',
+    name: 'Press Inclinado en Multipower (Smith)',
+    muscleGroup: 'Pecho',
+    secondaryMuscles: ['Hombros', 'Tríceps'],
+    equipment: 'Máquina',
+    defaultRestSeconds: 120
+  },
+  {
+    id: 'ex_flexiones_pecho',
+    name: 'Flexiones de Pecho (Push-Ups)',
+    muscleGroup: 'Pecho',
+    secondaryMuscles: ['Tríceps', 'Hombros', 'Abdomen'],
+    equipment: 'Peso Corporal',
+    defaultRestSeconds: 75
+  },
+  {
+    id: 'ex_cruces_polea_baja',
+    name: 'Cruces en Polea Baja (Pecho Superior)',
+    muscleGroup: 'Pecho',
+    secondaryMuscles: ['Hombros'],
+    equipment: 'Polea',
+    defaultRestSeconds: 75
+  },
+
+  // ESPALDA (+7)
+  {
+    id: 'ex_dominadas_supinas',
+    name: 'Dominadas Supinas (Chin-Ups)',
+    muscleGroup: 'Espalda',
+    secondaryMuscles: ['Bíceps', 'Antebrazo'],
+    equipment: 'Peso Corporal',
+    defaultRestSeconds: 120
+  },
+  {
+    id: 'ex_jalon_agarre_estrecho',
+    name: 'Jalón al Pecho con Agarre Estrecho (Triángulo)',
+    muscleGroup: 'Espalda',
+    secondaryMuscles: ['Bíceps'],
+    equipment: 'Polea',
+    defaultRestSeconds: 90
+  },
+  {
+    id: 'ex_remo_en_t',
+    name: 'Remo en Barra T (T-Bar Row)',
+    muscleGroup: 'Espalda',
+    secondaryMuscles: ['Bíceps', 'Antebrazo'],
+    equipment: 'Barra',
+    defaultRestSeconds: 120
+  },
+  {
+    id: 'ex_remo_pendlay',
+    name: 'Remo Pendlay con Barra',
+    muscleGroup: 'Espalda',
+    secondaryMuscles: ['Bíceps', 'Isquios y Glúteo'],
+    equipment: 'Barra',
+    defaultRestSeconds: 120
+  },
+  {
+    id: 'ex_remo_unilateral_polea',
+    name: 'Remo Unilateral en Polea Baja',
+    muscleGroup: 'Espalda',
+    secondaryMuscles: ['Bíceps'],
+    equipment: 'Polea',
+    defaultRestSeconds: 75
+  },
+  {
+    id: 'ex_encogimientos_trapecio_mancuernas',
+    name: 'Encogimientos de Trapecio con Mancuernas',
+    muscleGroup: 'Espalda',
+    secondaryMuscles: ['Antebrazo'],
+    equipment: 'Mancuernas',
+    defaultRestSeconds: 75
+  },
+  {
+    id: 'ex_hiperextensiones_lumbares',
+    name: 'Hiperextensiones Lumbares (Banco 45°)',
+    muscleGroup: 'Espalda',
+    secondaryMuscles: ['Isquios y Glúteo'],
+    equipment: 'Peso Corporal',
+    defaultRestSeconds: 75
+  },
+
+  // HOMBROS (+6)
+  {
+    id: 'ex_press_arnold',
+    name: 'Press Arnold con Mancuernas',
+    muscleGroup: 'Hombros',
+    secondaryMuscles: ['Tríceps'],
+    equipment: 'Mancuernas',
+    defaultRestSeconds: 90
+  },
+  {
+    id: 'ex_elevaciones_frontales_mancuernas',
+    name: 'Elevaciones Frontales con Mancuernas',
+    muscleGroup: 'Hombros',
+    equipment: 'Mancuernas',
+    defaultRestSeconds: 75
+  },
+  {
+    id: 'ex_pajaros_maquina_pec_deck',
+    name: 'Aperturas Posteriores en Máquina (Peck Deck Inverso)',
+    muscleGroup: 'Hombros',
+    secondaryMuscles: ['Espalda'],
+    equipment: 'Máquina',
+    defaultRestSeconds: 75
+  },
+  {
+    id: 'ex_remo_al_menton_polea',
+    name: 'Remo al Mentón en Polea',
+    muscleGroup: 'Hombros',
+    secondaryMuscles: ['Espalda', 'Bíceps'],
+    equipment: 'Polea',
+    defaultRestSeconds: 75
+  },
+  {
+    id: 'ex_elevaciones_laterales_maquina',
+    name: 'Elevaciones Laterales en Máquina',
+    muscleGroup: 'Hombros',
+    equipment: 'Máquina',
+    defaultRestSeconds: 75
+  },
+  {
+    id: 'ex_press_hombros_multipower',
+    name: 'Press de Hombros en Multipower (Smith)',
+    muscleGroup: 'Hombros',
+    secondaryMuscles: ['Tríceps'],
+    equipment: 'Máquina',
+    defaultRestSeconds: 120
+  },
+
+  // CUÁDRICEPS (+6)
+  {
+    id: 'ex_sentadilla_frontal_barra',
+    name: 'Sentadilla Frontal con Barra',
+    muscleGroup: 'Cuádriceps',
+    secondaryMuscles: ['Isquios y Glúteo', 'Abdomen'],
+    equipment: 'Barra',
+    defaultRestSeconds: 150
+  },
+  {
+    id: 'ex_sentadilla_goblet',
+    name: 'Sentadilla Goblet con Mancuerna',
+    muscleGroup: 'Cuádriceps',
+    secondaryMuscles: ['Isquios y Glúteo', 'Abdomen'],
+    equipment: 'Mancuernas',
+    defaultRestSeconds: 90
+  },
+  {
+    id: 'ex_sentadilla_pendulo',
+    name: 'Sentadilla Péndulo en Máquina',
+    muscleGroup: 'Cuádriceps',
+    secondaryMuscles: ['Isquios y Glúteo'],
+    equipment: 'Máquina',
+    defaultRestSeconds: 120
+  },
+  {
+    id: 'ex_zancadas_caminando',
+    name: 'Zancadas Caminando con Mancuernas',
+    muscleGroup: 'Cuádriceps',
+    secondaryMuscles: ['Isquios y Glúteo'],
+    equipment: 'Mancuernas',
+    defaultRestSeconds: 90
+  },
+  {
+    id: 'ex_subida_cajon_mancuernas',
+    name: 'Subida al Cajón (Step-Up) con Mancuernas',
+    muscleGroup: 'Cuádriceps',
+    secondaryMuscles: ['Isquios y Glúteo'],
+    equipment: 'Mancuernas',
+    defaultRestSeconds: 90
+  },
+  {
+    id: 'ex_prensa_piernas_horizontal',
+    name: 'Prensa de Piernas Horizontal en Máquina',
+    muscleGroup: 'Cuádriceps',
+    secondaryMuscles: ['Isquios y Glúteo'],
+    equipment: 'Máquina',
+    defaultRestSeconds: 90
+  },
+
+  // ISQUIOS Y GLÚTEO (+6)
+  {
+    id: 'ex_peso_muerto_sumo',
+    name: 'Peso Muerto Sumo con Barra',
+    muscleGroup: 'Isquios y Glúteo',
+    secondaryMuscles: ['Cuádriceps', 'Espalda', 'Antebrazo'],
+    equipment: 'Barra',
+    defaultRestSeconds: 150
+  },
+  {
+    id: 'ex_hip_thrust_maquina',
+    name: 'Hip Thrust en Máquina',
+    muscleGroup: 'Isquios y Glúteo',
+    equipment: 'Máquina',
+    defaultRestSeconds: 120
+  },
+  {
+    id: 'ex_aduccion_cadera_maquina',
+    name: 'Aducción de Cadera en Máquina',
+    muscleGroup: 'Isquios y Glúteo',
+    secondaryMuscles: ['Cuádriceps'],
+    equipment: 'Máquina',
+    defaultRestSeconds: 75
+  },
+  {
+    id: 'ex_puente_gluteo_barra',
+    name: 'Puente de Glúteo con Barra (Glute Bridge)',
+    muscleGroup: 'Isquios y Glúteo',
+    equipment: 'Barra',
+    defaultRestSeconds: 90
+  },
+  {
+    id: 'ex_buenos_dias_barra',
+    name: 'Buenos Días con Barra (Good Morning)',
+    muscleGroup: 'Isquios y Glúteo',
+    secondaryMuscles: ['Espalda'],
+    equipment: 'Barra',
+    defaultRestSeconds: 120
+  },
+  {
+    id: 'ex_pull_through_polea',
+    name: 'Pull-Through en Polea Baja',
+    muscleGroup: 'Isquios y Glúteo',
+    equipment: 'Polea',
+    defaultRestSeconds: 75
+  },
+
+  // BÍCEPS (+5)
+  {
+    id: 'ex_curl_biceps_barra_recta',
+    name: 'Curl de Bíceps con Barra Recta',
+    muscleGroup: 'Bíceps',
+    secondaryMuscles: ['Antebrazo'],
+    equipment: 'Barra',
+    defaultRestSeconds: 90
+  },
+  {
+    id: 'ex_curl_inclinado_mancuernas',
+    name: 'Curl Inclinado con Mancuernas',
+    muscleGroup: 'Bíceps',
+    equipment: 'Mancuernas',
+    defaultRestSeconds: 75
+  },
+  {
+    id: 'ex_curl_concentrado_mancuerna',
+    name: 'Curl Concentrado con Mancuerna',
+    muscleGroup: 'Bíceps',
+    equipment: 'Mancuernas',
+    defaultRestSeconds: 75
+  },
+  {
+    id: 'ex_curl_martillo_cuerda_polea',
+    name: 'Curl Martillo con Cuerda en Polea Baja',
+    muscleGroup: 'Bíceps',
+    secondaryMuscles: ['Antebrazo'],
+    equipment: 'Polea',
+    defaultRestSeconds: 75
+  },
+  {
+    id: 'ex_curl_bayesian_polea',
+    name: 'Curl Bayesian Unilateral en Polea',
+    muscleGroup: 'Bíceps',
+    equipment: 'Polea',
+    defaultRestSeconds: 75
+  },
+
+  // TRÍCEPS (+5)
+  {
+    id: 'ex_extension_triceps_mancuerna_copa',
+    name: 'Extensión de Tríceps Tras Nuca con Mancuerna (Copa)',
+    muscleGroup: 'Tríceps',
+    equipment: 'Mancuernas',
+    defaultRestSeconds: 75
+  },
+  {
+    id: 'ex_fondos_triceps_maquina',
+    name: 'Fondos de Tríceps en Máquina',
+    muscleGroup: 'Tríceps',
+    secondaryMuscles: ['Pecho', 'Hombros'],
+    equipment: 'Máquina',
+    defaultRestSeconds: 90
+  },
+  {
+    id: 'ex_patada_triceps_polea',
+    name: 'Patada de Tríceps Unilateral en Polea',
+    muscleGroup: 'Tríceps',
+    equipment: 'Polea',
+    defaultRestSeconds: 75
+  },
+  {
+    id: 'ex_press_frances_mancuernas',
+    name: 'Press Francés con Mancuernas',
+    muscleGroup: 'Tríceps',
+    equipment: 'Mancuernas',
+    defaultRestSeconds: 90
+  },
+  {
+    id: 'ex_extension_triceps_katana_polea',
+    name: 'Extensión de Tríceps Unilateral en Polea Alta',
+    muscleGroup: 'Tríceps',
+    equipment: 'Polea',
+    defaultRestSeconds: 75
+  },
+
+  // ABDOMEN (+4)
+  {
+    id: 'ex_press_pallof_polea',
+    name: 'Press Pallof en Polea (Anti-Rotación)',
+    muscleGroup: 'Abdomen',
+    equipment: 'Polea',
+    defaultRestSeconds: 60
+  },
+  {
+    id: 'ex_lenador_polea',
+    name: 'Leñador en Polea (Woodchopper)',
+    muscleGroup: 'Abdomen',
+    equipment: 'Polea',
+    defaultRestSeconds: 60
+  },
+  {
+    id: 'ex_elevacion_rodillas_fondos',
+    name: 'Elevación de Rodillas en Silla Romana',
+    muscleGroup: 'Abdomen',
+    equipment: 'Peso Corporal',
+    defaultRestSeconds: 60
+  },
+  {
+    id: 'ex_crunch_oblicuos_suelo',
+    name: 'Giros Rusos con Disco o Mancuerna',
+    muscleGroup: 'Abdomen',
+    equipment: 'Otro',
+    defaultRestSeconds: 60
+  },
+
+  // GEMELOS (+2)
+  {
+    id: 'ex_gemelos_unilateral_mancuerna',
+    name: 'Elevación de Gemelos a Una Pierna con Mancuerna',
+    muscleGroup: 'Gemelos',
+    equipment: 'Mancuernas',
+    defaultRestSeconds: 60
+  },
+  {
+    id: 'ex_gemelos_burro_maquina',
+    name: 'Elevación de Gemelos Tipo Burro (Donkey Calf Raise)',
+    muscleGroup: 'Gemelos',
+    equipment: 'Máquina',
+    defaultRestSeconds: 60
+  },
+
+  // ANTEBRAZO (+3)
+  {
+    id: 'ex_curl_muneca_mancuerna',
+    name: 'Curl de Muñeca con Mancuerna',
+    muscleGroup: 'Antebrazo',
+    equipment: 'Mancuernas',
+    defaultRestSeconds: 60
+  },
+  {
+    id: 'ex_extension_muneca_barra',
+    name: 'Extensión de Muñeca con Barra (Inverso)',
+    muscleGroup: 'Antebrazo',
+    equipment: 'Barra',
+    defaultRestSeconds: 60
+  },
+  {
+    id: 'ex_colgado_pasivo_barra',
+    name: 'Colgado en Barra para Agarre (Dead Hang)',
+    muscleGroup: 'Antebrazo',
+    secondaryMuscles: ['Espalda'],
+    equipment: 'Peso Corporal',
+    defaultRestSeconds: 60
   }
 ];
 

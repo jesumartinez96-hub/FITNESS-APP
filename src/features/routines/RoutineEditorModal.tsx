@@ -12,6 +12,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { db } from '../../db/database';
 import {
   createRoutine,
+  deleteRoutine,
   updateRoutine
 } from '../../db/repositories/routineRepository';
 import {
@@ -25,6 +26,7 @@ import {
 } from '../../domain/models';
 import { createRoutineSetTemplate } from '../../domain/setFactories';
 import { formatRestSecondsLabel } from '../exercises/ExerciseFormModal';
+import { ExerciseIllustration } from '../exercises/ExerciseIllustration';
 import { ExercisePickerModal } from '../exercises/ExercisePickerModal';
 import { DecimalKgInput, IntegerRepsInput } from '../workout/SetRowEditor';
 
@@ -48,6 +50,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const allExercises = useLiveQuery(async () => db.exercises.toArray(), [], []);
   const exercisesById = useMemo(
@@ -58,6 +61,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     setErrorMsg(null);
+    setConfirmDelete(false);
 
     if (routineToEdit) {
       setName(routineToEdit.name);
@@ -130,6 +134,25 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : 'No se pudo guardar la rutina.'
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDeleteRoutine = async () => {
+    if (!routineToEdit) return;
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
+    setIsSaving(true);
+    try {
+      await deleteRoutine(routineToEdit.id);
+      onClose();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'No se pudo eliminar la rutina.'
       );
     } finally {
       setIsSaving(false);
@@ -215,12 +238,17 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                     className="rounded-2xl border border-zinc-800 bg-zinc-900/90 p-3"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-base font-bold text-blue-400">
-                          {exercise?.name ?? 'Ejercicio'}
-                        </div>
-                        <div className="text-xs text-zinc-400">
-                          {exercise?.muscleGroup} · {exercise?.equipment}
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                        {exercise && (
+                          <ExerciseIllustration exercise={exercise} variant="thumb" />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-base font-bold text-blue-400">
+                            {exercise?.name ?? 'Ejercicio'}
+                          </div>
+                          <div className="text-xs text-zinc-400">
+                            {exercise?.muscleGroup} · {exercise?.equipment}
+                          </div>
                         </div>
                       </div>
 
@@ -425,8 +453,8 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
           </button>
         </div>
 
-        {/* Botón fijo inferior para guardar rutina */}
-        <div className="border-t border-zinc-800 pt-3 pb-2">
+        {/* Botón fijo inferior para guardar rutina y eliminarla si se edita */}
+        <div className="space-y-2 border-t border-zinc-800 pt-3 pb-2">
           <button
             type="submit"
             data-testid="routine-save-btn"
@@ -439,6 +467,27 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                 ? 'Guardar cambios de rutina'
                 : 'Guardar rutina'}
           </button>
+
+          {routineToEdit && (
+            <button
+              type="button"
+              data-testid="routine-editor-delete-btn"
+              disabled={isSaving}
+              onClick={() => void handleDeleteRoutine()}
+              className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors ${
+                confirmDelete
+                  ? 'border-rose-500 bg-rose-600 text-white'
+                  : 'border-rose-500/30 bg-rose-500/10 text-rose-300 active:bg-rose-500/20'
+              }`}
+            >
+              <Trash2 className="h-4 w-4" />
+              <span>
+                {confirmDelete
+                  ? 'Pulsa de nuevo para eliminar rutina'
+                  : 'Eliminar rutina'}
+              </span>
+            </button>
+          )}
         </div>
       </form>
 

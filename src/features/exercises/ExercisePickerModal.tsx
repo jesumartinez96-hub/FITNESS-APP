@@ -9,6 +9,7 @@ import {
   type MuscleGroup
 } from '../../domain/models';
 import { ExerciseFormModal } from './ExerciseFormModal';
+import { ExerciseIllustration } from './ExerciseIllustration';
 
 interface ExercisePickerModalProps {
   isOpen: boolean;
@@ -158,12 +159,15 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                         : 'border-zinc-800/90 bg-zinc-900/90 active:bg-zinc-800'
                     }`}
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-base font-semibold text-zinc-100">
-                        {exercise.name}
-                      </div>
-                      <div className="mt-0.5 text-xs text-zinc-400">
-                        {exercise.muscleGroup} · {exercise.equipment}
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <ExerciseIllustration exercise={exercise} variant="thumb" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-base font-semibold text-zinc-100">
+                          {exercise.name}
+                        </div>
+                        <div className="mt-0.5 text-xs text-zinc-400">
+                          {exercise.muscleGroup} · {exercise.equipment}
+                        </div>
                       </div>
                     </div>
 

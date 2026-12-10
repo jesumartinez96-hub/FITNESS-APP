@@ -97,3 +97,19 @@ Cada fase se ejecuta bajo el flujo obligatorio **Constructor → Auditor QA iOS*
   - Creación de workflow automatizado `.github/workflows/deploy.yml` para GitHub Pages y guía paso a paso sin tecnicismos en `GUIA_INSTALACION_IPHONE.md`.
 - [x] **4.4 Compuerta Auditor QA iOS Final — Regresión Completa y Offline Real:**
   - Ciclo completo E2E en WebKit (`390×844`): `17/17` tests Vitest + `4/4` suites E2E WebKit (exportación JSON → borrado → rechazo de JSON corrupto → importación JSON → verificación exacta de historial, rutinas y gráficas → prueba integral en **modo 100 % Offline** sobre las 5 pestañas del build de producción).
+
+---
+
+## Fase 5 — Imágenes de Ejercicios estilo Hevy, Catálogo Ampliado (+50) y Eliminación de Series/Rutinas
+**Objetivo:** Añadir ilustraciones y mapa muscular estilo Hevy 100 % offline al abrir ejercicios, ampliar el catálogo base con 50 ejercicios comunes de gimnasio (`58 → 108`), y ofrecer eliminación rápida y segura de series, ejercicios y rutinas tanto en sesión activa como en edición de rutinas e historial.
+
+- [x] **5.1 Ampliación del Catálogo Base (`58 → 108` Ejercicios):**
+  - Añadidos 50 ejercicios comunes de gimnasio en `src/db/seedExercises.ts` distribuidos por los 10 grupos musculares con siembra idempotente incremental.
+- [x] **5.2 Ilustraciones y Mapa Muscular estilo Hevy (100 % Offline):**
+  - Creado sistema SVG vectorial offline (`src/domain/exerciseVisuals.ts`, `ExerciseIllustration.tsx`, `MuscleMapSvg.tsx`, `ExerciseVisualCard.tsx`) con selector segmentado `Ilustración` / `Mapa muscular` y consejo técnico breve al abrir ejercicios en catálogo, picker, rutinas y entrenamiento activo.
+- [x] **5.3 Eliminación de Series, Ejercicios y Rutinas en Entreno, Rutinas e Historial:**
+  - En entrenamiento activo: modo rápido `Quitar serie` por bloque (incluyendo última serie), eliminación de bloque con confirmación en 2 pasos, botón `Quitar rutina` para desvincular la rutina a sesión libre y cabecera táctil para abrir la ficha visual del ejercicio.
+  - En editor de rutinas: botón `Eliminar rutina` con confirmación en 2 pasos.
+  - En historial: modo `Editar / Eliminar series` con recálculo transaccional de volumen efectivo, PRs y `exerciseLogs` (`deleteSetFromFinishedWorkout`, `deleteExerciseBlockFromFinishedWorkout`).
+- [x] **5.4 Compuerta Auditor QA iOS — Fase 5:**
+  - `npm run build` (`tsc -b && vite build`) + `npm run test` (`21/21` Vitest) + `npm run test:e2e` (`5/5` suites WebKit `390×844 @3x` incluyendo inspección visual, `/fuerza-app/` sin 404 y modo 100 % offline).

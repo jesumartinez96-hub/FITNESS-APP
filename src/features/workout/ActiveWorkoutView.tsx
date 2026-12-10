@@ -35,7 +35,11 @@ import { evaluateSessionSetsPRs } from '../../domain/prDetector';
 import { createEmptyPerformedSet } from '../../domain/setFactories';
 import { unlockAudioForIOS } from '../../services/audioAlert';
 import { syncScreenWakeLock } from '../../services/wakeLock';
-import { formatRestSecondsLabel } from '../exercises/ExerciseFormModal';
+import {
+  formatRestSecondsLabel,
+  ExerciseFormModal
+} from '../exercises/ExerciseFormModal';
+import { ExerciseIllustration } from '../exercises/ExerciseIllustration';
 import { ExercisePickerModal } from '../exercises/ExercisePickerModal';
 import { formatClockMMSS, RestTimerBar } from './RestTimerBar';
 import { SetRowEditor } from './SetRowEditor';
@@ -86,6 +90,15 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [isFinishing, setIsFinishing] = useState(false);
   const [editingRestBlockId, setEditingRestBlockId] = useState<string | null>(
+    null
+  );
+  const [deleteSetsBlockId, setDeleteSetsBlockId] = useState<string | null>(
+    null
+  );
+  const [confirmRemoveBlockId, setConfirmRemoveBlockId] = useState<string | null>(
+    null
+  );
+  const [inspectingExercise, setInspectingExercise] = useState<Exercise | null>(
     null
   );
   const [previousLogsMap, setPreviousLogsMap] = useState<
@@ -260,7 +273,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
     applyWorkoutUpdate((prev) => ({
       ...prev,
       exercises: prev.exercises.map((b) => {
-        if (b.id !== blockId || b.sets.length <= 1) return b;
+        if (b.id !== blockId) return b;
         return {
           ...b,
           sets: b.sets.filter((_, idx) => idx !== setIdx)
@@ -270,10 +283,28 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
   };
 
   const handleRemoveExerciseBlock = (blockId: string) => {
+    if (confirmRemoveBlockId !== blockId) {
+      setConfirmRemoveBlockId(blockId);
+      return;
+    }
+    setConfirmRemoveBlockId(null);
+    if (deleteSetsBlockId === blockId) {
+      setDeleteSetsBlockId(null);
+    }
     applyWorkoutUpdate((prev) => ({
       ...prev,
       exercises: prev.exercises.filter((b) => b.id !== blockId)
     }));
+  };
+
+  const handleUnlinkRoutine = () => {
+    applyWorkoutUpdate((prev) => ({
+      ...prev,
+      routineId: null
+    }));
+    setNoticeMsg(
+      'Rutina desvinculada de esta sesión. Continúas en entrenamiento libre.'
+    );
   };
 
   const handleAddSelectedExercises = async (selected: Exercise[]) => {
@@ -477,6 +508,23 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
             <span>Descanso</span>
           </button>
         </div>
+
+        {workoutState.routineId && (
+          <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-zinc-800 pt-2.5">
+            <span className="truncate text-xs text-zinc-400">
+              Sesión iniciada desde rutina
+            </span>
+            <button
+              type="button"
+              data-testid="btn-unlink-routine"
+              onClick={handleUnlinkRoutine}
+              className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 text-xs font-semibold text-rose-300 active:bg-rose-500/20"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Quitar rutina</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {noticeMsg && (
@@ -515,14 +563,27 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
               >
                 {/* Cabecera del ejercicio */}
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <h2 className="truncate text-base font-bold text-blue-400">
-                      {exercise?.name ?? 'Ejercicio'}
-                    </h2>
-                    <div className="mt-0.5 text-xs text-zinc-400">
-                      {exercise?.muscleGroup ?? ''} · {exercise?.equipment ?? ''}
+                  <button
+                    type="button"
+                    data-testid={`workout-block-${blockIdx}-open-exercise`}
+                    disabled={!exercise}
+                    onClick={() => {
+                      if (exercise) setInspectingExercise(exercise);
+                    }}
+                    className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 text-left active:opacity-80 disabled:pointer-events-none"
+                  >
+                    {exercise && (
+                      <ExerciseIllustration exercise={exercise} variant="thumb" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <h2 className="truncate text-base font-bold text-blue-400">
+                        {exercise?.name ?? 'Ejercicio'}
+                      </h2>
+                      <div className="mt-0.5 text-xs text-zinc-400">
+                        {exercise?.muscleGroup ?? ''} · {exercise?.equipment ?? ''}
+                      </div>
                     </div>
-                  </div>
+                  </button>
 
                   <div className="flex shrink-0 items-center gap-1">
                     <button
@@ -539,11 +600,20 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
 
                     <button
                       type="button"
+                      data-testid={`block-${blockIdx}-remove-btn`}
                       onClick={() => handleRemoveExerciseBlock(block.id)}
                       aria-label={`Quitar ${exercise?.name ?? 'ejercicio'} del entreno`}
-                      className="flex h-11 w-11 items-center justify-center rounded-xl text-zinc-500 active:bg-zinc-800 active:text-rose-300"
+                      className={`flex h-11 min-w-11 items-center justify-center rounded-xl px-2 text-xs font-bold ${
+                        confirmRemoveBlockId === block.id
+                          ? 'border border-rose-500 bg-rose-600 text-white'
+                          : 'text-zinc-500 active:bg-zinc-800 active:text-rose-300'
+                      }`}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      {confirmRemoveBlockId === block.id ? (
+                        'Quitar'
+                      ) : (
+                        <Trash2 className="h-4 w-4" />
+                      )}
                     </button>
                   </div>
                 </div>
@@ -605,54 +675,87 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                   <span className="min-w-0 flex-1 text-center">Anterior</span>
                   <span className="w-16 shrink-0 text-center">kg</span>
                   <span className="w-14 shrink-0 text-center">Reps</span>
-                  <span className="w-11 shrink-0 text-center">✓</span>
+                  <span className="w-11 shrink-0 text-center">
+                    {deleteSetsBlockId === block.id ? 'Quitar' : '✓'}
+                  </span>
                 </div>
 
                 {/* Filas de series */}
-                <div className="space-y-2">
-                  {block.sets.map((set, setIdx) => {
-                    if (set.type !== 'warmup') {
-                      runningNormalCount += 1;
-                    }
-                    const orderNum =
-                      set.type === 'warmup' ? 0 : runningNormalCount;
+                {block.sets.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-zinc-800 bg-zinc-950/40 px-3 py-3 text-center text-xs text-zinc-400">
+                    Sin series en este ejercicio. Pulsa «Añadir serie» o quita el ejercicio.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {block.sets.map((set, setIdx) => {
+                      if (set.type !== 'warmup') {
+                        runningNormalCount += 1;
+                      }
+                      const orderNum =
+                        set.type === 'warmup' ? 0 : runningNormalCount;
 
-                    return (
-                      <SetRowEditor
-                        key={set.id}
-                        set={set}
-                        setIndex={setIdx}
-                        normalOrderNumber={orderNum}
-                        previousSet={previousLog?.sets[setIdx]}
-                        livePRs={livePRsBySetId.get(set.id)}
-                        canDelete={block.sets.length > 1}
-                        onValidationNotice={setNoticeMsg}
-                        onUpdateSet={(setUpdater, wantsRest) =>
-                          handleUpdateSet(
-                            block.id,
-                            block.exerciseId,
-                            block.restSeconds,
-                            setIdx,
-                            setUpdater,
-                            wantsRest
-                          )
-                        }
-                        onDeleteSet={() => handleDeleteSet(block.id, setIdx)}
-                      />
-                    );
-                  })}
+                      return (
+                        <SetRowEditor
+                          key={set.id}
+                          set={set}
+                          setIndex={setIdx}
+                          normalOrderNumber={orderNum}
+                          previousSet={previousLog?.sets[setIdx]}
+                          livePRs={livePRsBySetId.get(set.id)}
+                          canDelete={true}
+                          isDeleteMode={deleteSetsBlockId === block.id}
+                          onValidationNotice={setNoticeMsg}
+                          onUpdateSet={(setUpdater, wantsRest) =>
+                            handleUpdateSet(
+                              block.id,
+                              block.exerciseId,
+                              block.restSeconds,
+                              setIdx,
+                              setUpdater,
+                              wantsRest
+                            )
+                          }
+                          onDeleteSet={() => handleDeleteSet(block.id, setIdx)}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Botones inferiores del bloque: + Añadir serie y Quitar serie */}
+                <div className="mt-2.5 flex items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid={`block-${blockIdx}-add-set`}
+                    onClick={() => handleAddSet(block.id)}
+                    className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-950/70 text-sm font-semibold text-zinc-300 active:bg-zinc-800"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>Añadir serie</span>
+                  </button>
+
+                  {block.sets.length > 0 && (
+                    <button
+                      type="button"
+                      data-testid={`block-${blockIdx}-toggle-delete-sets`}
+                      onClick={() =>
+                        setDeleteSetsBlockId((curr) =>
+                          curr === block.id ? null : block.id
+                        )
+                      }
+                      className={`flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold ${
+                        deleteSetsBlockId === block.id
+                          ? 'border-blue-500 bg-blue-600 text-white'
+                          : 'border-rose-500/30 bg-rose-500/10 text-rose-300 active:bg-rose-500/20'
+                      }`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>
+                        {deleteSetsBlockId === block.id ? 'Listo' : 'Quitar serie'}
+                      </span>
+                    </button>
+                  )}
                 </div>
-
-                {/* Botón + Añadir serie a una mano */}
-                <button
-                  type="button"
-                  data-testid={`block-${blockIdx}-add-set`}
-                  onClick={() => handleAddSet(block.id)}
-                  className="mt-2.5 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-950/70 text-sm font-semibold text-zinc-300 active:bg-zinc-800"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>Añadir serie</span>
-                </button>
               </article>
             );
           })}
@@ -717,6 +820,26 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
         onConfirmSelection={(selected) =>
           void handleAddSelectedExercises(selected)
         }
+      />
+
+      <ExerciseFormModal
+        isOpen={inspectingExercise !== null}
+        exerciseToEdit={inspectingExercise}
+        onClose={() => setInspectingExercise(null)}
+        onSaved={(saved) => {
+          applyWorkoutUpdate((prev) => ({
+            ...prev,
+            exercises: prev.exercises.map((b) =>
+              b.exerciseId === saved.id
+                ? {
+                    ...b,
+                    restSeconds: saved.defaultRestSeconds,
+                    notes: b.notes || saved.notes
+                  }
+                : b
+            )
+          }));
+        }}
       />
     </section>
   );
