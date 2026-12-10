@@ -380,6 +380,14 @@ export const HistoryView: React.FC = () => {
                               Nota: {block.notes}
                             </p>
                           )}
+                          {(block.sessionNotes ?? '').trim().length > 0 && (
+                            <p
+                              data-testid={`history-block-session-note-${block.id}`}
+                              className="mt-1 text-xs text-amber-300/90"
+                            >
+                              Nota de sesión: {block.sessionNotes}
+                            </p>
+                          )}
 
                           <ul className="mt-2 space-y-1.5">
                             {block.sets.map((set) => {

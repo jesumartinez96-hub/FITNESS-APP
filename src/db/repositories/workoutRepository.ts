@@ -13,6 +13,7 @@ import {
   buildPRBaselineFromLogs,
   evaluateSessionSetsPRs
 } from '../../domain/prDetector';
+import { extractNextDayRoutineSessionNotes } from '../../domain/routineSync';
 import {
   canCompleteSet,
   createEmptyPerformedSet,
@@ -43,6 +44,28 @@ export async function getLatestLogsByExerciseIds(
     uniqueIds.map(async (id) => [id, await getLatestExerciseLog(id, targetDb)] as const)
   );
   return Object.fromEntries(entries);
+}
+
+/**
+ * Devuelve las notas de sesión por ejercicio únicamente de la última vez que se completó
+ * una rutina concreta, para mostrarlas solo en la siguiente ejecución y no en las posteriores.
+ */
+export async function getLatestRoutineWorkoutSessionNotes(
+  routineId: string,
+  targetDb: HevyLocalPWA_DB = db
+): Promise<Record<string, string>> {
+  const workouts = await targetDb.workouts
+    .where('routineId')
+    .equals(routineId)
+    .toArray();
+  if (workouts.length === 0) {
+    return {};
+  }
+
+  workouts.sort(
+    (a, b) => b.finishedAt - a.finishedAt || b.startedAt - a.startedAt
+  );
+  return extractNextDayRoutineSessionNotes(workouts[0]);
 }
 
 /**
@@ -125,6 +148,7 @@ export function createWorkoutBlockForExercise(
     exerciseId: exercise.id,
     restSeconds: exercise.defaultRestSeconds || 90,
     notes: exercise.notes || '',
+    sessionNotes: '',
     sets
   };
 }
@@ -181,6 +205,7 @@ export async function startWorkoutFromRoutine(
       exerciseId: item.exerciseId,
       restSeconds: item.restSeconds || catalogEx?.defaultRestSeconds || 90,
       notes: item.notes || catalogEx?.notes || '',
+      sessionNotes: '',
       sets: sets.length > 0 ? sets : [createEmptyPerformedSet('normal')]
     };
   });
@@ -243,7 +268,14 @@ export async function finishActiveWorkout(
       }
 
       const completedBlocks: WorkoutExerciseBlock[] = [];
+      const exerciseSessionNotes: Record<string, string> = {};
+
       for (const block of active.exercises) {
+        const cleanSessionNote = (block.sessionNotes ?? '').trim();
+        if (cleanSessionNote.length > 0) {
+          exerciseSessionNotes[block.exerciseId] = cleanSessionNote;
+        }
+
         const validCompletedSets = block.sets
           .filter((s) => s.completed && canCompleteSet(s))
           .map((s) => {
@@ -270,6 +302,7 @@ export async function finishActiveWorkout(
         if (validCompletedSets.length > 0) {
           completedBlocks.push({
             ...block,
+            sessionNotes: cleanSessionNote,
             sets: validCompletedSets
           });
         }
@@ -281,10 +314,17 @@ export async function finishActiveWorkout(
         );
       }
 
-      const finishedAt = Math.max(
-        active.startedAt + 1000,
-        finishedAtOverride ?? Date.now()
-      );
+      let finishedAt: number;
+      if (finishedAtOverride !== undefined) {
+        finishedAt = Math.max(active.startedAt + 1000, finishedAtOverride);
+      } else {
+        const latestSaved = await targetDb.workouts.orderBy('finishedAt').last();
+        finishedAt = Math.max(
+          active.startedAt + 1000,
+          (latestSaved?.finishedAt ?? 0) + 1,
+          Date.now()
+        );
+      }
       const durationSeconds = Math.max(
         1,
         Math.round((finishedAt - active.startedAt) / 1000)
@@ -322,6 +362,7 @@ export async function finishActiveWorkout(
           exerciseId: block.exerciseId,
           performedAt: finishedAt,
           notesSnapshot: block.notes,
+          sessionNotesSnapshot: (block.sessionNotes ?? '').trim(),
           sets: prResult.annotatedSets,
           bestWeightKg: prResult.sessionStats.bestWeightKg,
           bestEstimated1RMKg: prResult.sessionStats.bestEstimated1RMKg,
@@ -340,6 +381,10 @@ export async function finishActiveWorkout(
         finishedAt,
         durationSeconds,
         notes: (active.notes ?? '').trim(),
+        exerciseSessionNotes:
+          Object.keys(exerciseSessionNotes).length > 0
+            ? exerciseSessionNotes
+            : undefined,
         totalVolumeKg: totals.totalVolumeKg,
         effectiveSetsCount: totals.effectiveSetsCount,
         prsCount: totalPRsCount,
@@ -437,6 +482,7 @@ async function rebuildExerciseBlockAndLog(
     exerciseId: block.exerciseId,
     performedAt: finishedAt,
     notesSnapshot: block.notes,
+    sessionNotesSnapshot: (block.sessionNotes ?? '').trim(),
     sets: prResult.annotatedSets,
     bestWeightKg: prResult.sessionStats.bestWeightKg,
     bestEstimated1RMKg: prResult.sessionStats.bestEstimated1RMKg,
@@ -541,11 +587,26 @@ export async function deleteExerciseBlockFromFinishedWorkout(
       const workout = await targetDb.workouts.get(workoutId);
       if (!workout) return null;
 
+      const removedBlock = workout.exercises.find((b) => b.id === blockId);
       const updatedBlocks = workout.exercises.filter((b) => b.id !== blockId);
       if (updatedBlocks.length === 0) {
         await targetDb.workouts.delete(workoutId);
         await targetDb.exerciseLogs.where('workoutId').equals(workoutId).delete();
         return null;
+      }
+
+      let nextExerciseSessionNotes = workout.exerciseSessionNotes
+        ? { ...workout.exerciseSessionNotes }
+        : undefined;
+      if (
+        removedBlock &&
+        nextExerciseSessionNotes &&
+        !updatedBlocks.some((b) => b.exerciseId === removedBlock.exerciseId)
+      ) {
+        delete nextExerciseSessionNotes[removedBlock.exerciseId];
+        if (Object.keys(nextExerciseSessionNotes).length === 0) {
+          nextExerciseSessionNotes = undefined;
+        }
       }
 
       await targetDb.exerciseLogs.where('workoutId').equals(workoutId).delete();
@@ -572,6 +633,7 @@ export async function deleteExerciseBlockFromFinishedWorkout(
       const totals = calculateWorkoutTotals(annotatedBlocks);
       const nextWorkout: Workout = {
         ...workout,
+        exerciseSessionNotes: nextExerciseSessionNotes,
         totalVolumeKg: totals.totalVolumeKg,
         effectiveSetsCount: totals.effectiveSetsCount,
         prsCount: totalPRs,

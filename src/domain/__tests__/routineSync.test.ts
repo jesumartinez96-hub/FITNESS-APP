@@ -7,6 +7,7 @@ import type {
 } from '../models';
 import {
   buildRoutineExercisesFromWorkoutBlocks,
+  extractNextDayRoutineSessionNotes,
   hasRoutineDivergence,
   reorderWorkoutExercises,
   replaceExerciseInWorkoutBlock
@@ -233,5 +234,64 @@ describe('Dominio puro de rutina activa (reordenar, reemplazar y detectar diverg
       exercises: buildRoutineExercisesFromWorkoutBlocks(replaced, routine)
     };
     expect(hasRoutineDivergence(syncedRoutine, replaced, 'Torso A Pesado')).toBe(false);
+  });
+
+  it('extrae notas de sesión por ejercicio únicamente del último entrenamiento de la rutina', () => {
+    expect(extractNextDayRoutineSessionNotes(undefined)).toEqual({});
+
+    const withNotes = extractNextDayRoutineSessionNotes({
+      id: 'w1',
+      routineId: 'r1',
+      title: 'Torso A',
+      startedAt: 1000,
+      finishedAt: 2000,
+      durationSeconds: 1000,
+      notes: '',
+      exerciseSessionNotes: {
+        [EX_ROW.id]: 'Máquina ocupada, empezar aquí próximo día'
+      },
+      totalVolumeKg: 800,
+      effectiveSetsCount: 1,
+      prsCount: 0,
+      exercises: [
+        {
+          id: 'b1',
+          exerciseId: EX_BENCH.id,
+          restSeconds: 120,
+          notes: 'Agarre medio',
+          sessionNotes: 'Subir a 82.5 kg',
+          sets: []
+        }
+      ]
+    });
+
+    expect(withNotes).toEqual({
+      [EX_BENCH.id]: 'Subir a 82.5 kg',
+      [EX_ROW.id]: 'Máquina ocupada, empezar aquí próximo día'
+    });
+
+    const withoutNotes = extractNextDayRoutineSessionNotes({
+      id: 'w2',
+      routineId: 'r1',
+      title: 'Torso A',
+      startedAt: 3000,
+      finishedAt: 4000,
+      durationSeconds: 1000,
+      notes: '',
+      totalVolumeKg: 825,
+      effectiveSetsCount: 1,
+      prsCount: 0,
+      exercises: [
+        {
+          id: 'b2',
+          exerciseId: EX_BENCH.id,
+          restSeconds: 120,
+          notes: 'Agarre medio',
+          sessionNotes: '',
+          sets: []
+        }
+      ]
+    });
+    expect(withoutNotes).toEqual({});
   });
 });

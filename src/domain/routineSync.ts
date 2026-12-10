@@ -5,6 +5,7 @@ import type {
   Routine,
   RoutineExerciseItem,
   RoutineSetTemplate,
+  Workout,
   WorkoutExerciseBlock
 } from './models';
 import {
@@ -121,6 +122,7 @@ export function replaceExerciseInWorkoutBlock(
     exerciseId: newExercise.id,
     restSeconds: newExercise.defaultRestSeconds || currentBlock.restSeconds || 90,
     notes: newExercise.notes || '',
+    sessionNotes: '',
     sets: nextSets
   };
 }
@@ -264,4 +266,39 @@ export function hasRoutineDivergence(
   }
 
   return false;
+}
+
+/**
+ * Extrae únicamente las notas de sesión por ejercicio del último entrenamiento finalizado
+ * de una rutina, para mostrarlas como recordatorio solo en la siguiente ejecución y nunca
+ * en las posteriores si no se volvió a escribir una nota.
+ */
+export function extractNextDayRoutineSessionNotes(
+  latestRoutineWorkout: Workout | undefined
+): Record<string, string> {
+  if (!latestRoutineWorkout) {
+    return {};
+  }
+
+  const result: Record<string, string> = {};
+
+  if (latestRoutineWorkout.exerciseSessionNotes) {
+    for (const [exerciseId, rawNote] of Object.entries(
+      latestRoutineWorkout.exerciseSessionNotes
+    )) {
+      const clean = (rawNote ?? '').trim();
+      if (clean.length > 0) {
+        result[exerciseId] = clean;
+      }
+    }
+  }
+
+  for (const block of latestRoutineWorkout.exercises) {
+    const clean = (block.sessionNotes ?? '').trim();
+    if (clean.length > 0) {
+      result[block.exerciseId] = clean;
+    }
+  }
+
+  return result;
 }

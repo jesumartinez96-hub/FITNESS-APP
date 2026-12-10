@@ -147,6 +147,7 @@ export interface WorkoutExerciseBlock {
   exerciseId: string;
   restSeconds: number;
   notes: string;
+  sessionNotes?: string;
   sets: PerformedSet[];
 }
 
@@ -178,6 +179,7 @@ export interface Workout {
   finishedAt: number;
   durationSeconds: number;
   notes: string;
+  exerciseSessionNotes?: Record<string, string>;
   totalVolumeKg: number;
   effectiveSetsCount: number;
   prsCount: number;
@@ -190,6 +192,7 @@ export interface ExerciseLogEntry {
   exerciseId: string;
   performedAt: number;
   notesSnapshot: string;
+  sessionNotesSnapshot?: string;
   sets: PerformedSet[];
   bestWeightKg: number;
   bestEstimated1RMKg: number;

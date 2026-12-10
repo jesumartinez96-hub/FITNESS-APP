@@ -16,6 +16,7 @@ import {
   deleteSetFromFinishedWorkout,
   finishActiveWorkout,
   getLatestExerciseLog,
+  getLatestRoutineWorkoutSessionNotes,
   listFinishedWorkouts,
   saveActiveWorkout,
   startEmptyWorkout,
@@ -346,5 +347,72 @@ describe('Rutinas ilimitadas y ciclo transaccional de Entrenamiento Activo -> Hi
       'ex_remo_con_barra',
       'ex_press_inclinado_multipower'
     ]);
+  });
+
+  it('muestra las notas de sesión de cada ejercicio solo al día siguiente en que se haga la rutina y no en los posteriores', async () => {
+    const routine = await createRoutine(
+      {
+        name: 'Empuje Notas Ciclo',
+        exercises: [
+          {
+            id: 'ri_banca',
+            exerciseId: 'ex_press_banca_barra',
+            restSeconds: 120,
+            notes: 'Agarre anillos',
+            sets: [createRoutineSetTemplate('normal')]
+          },
+          {
+            id: 'ri_remo',
+            exerciseId: 'ex_remo_con_barra',
+            restSeconds: 120,
+            notes: '',
+            sets: [createRoutineSetTemplate('normal')]
+          }
+        ]
+      },
+      testDb
+    );
+
+    // Día 1 de la rutina: escribe nota de sesión en Press de Banca (completado) y en Remo (sin series completadas)
+    const day1 = await startWorkoutFromRoutine(routine.id, testDb);
+    day1.exercises[0]!.sessionNotes = 'Subir a 82.5 kg el próximo día';
+    day1.exercises[1]!.sessionNotes = 'Empezar por remo el próximo día';
+    // Escribir notas de sesión por ejercicio NO debe marcar divergencia en la plantilla fija de la rutina
+    expect(hasRoutineDivergence(routine, day1.exercises, day1.title)).toBe(false);
+
+    day1.exercises[0]!.sets[0] = {
+      ...day1.exercises[0]!.sets[0]!,
+      weightKg: 80,
+      reps: 10,
+      completed: true
+    };
+    await saveActiveWorkout(day1, testDb);
+    const finishedDay1 = await finishActiveWorkout(undefined, testDb);
+    expect(finishedDay1.exercises[0]?.sessionNotes).toBe(
+      'Subir a 82.5 kg el próximo día'
+    );
+
+    // Día 2 ("al día siguiente en que se haga la rutina"): SÍ muestra ambas notas del Día 1
+    const notesForDay2 = await getLatestRoutineWorkoutSessionNotes(routine.id, testDb);
+    expect(notesForDay2).toEqual({
+      ex_press_banca_barra: 'Subir a 82.5 kg el próximo día',
+      ex_remo_con_barra: 'Empezar por remo el próximo día'
+    });
+
+    const day2 = await startWorkoutFromRoutine(routine.id, testDb);
+    // El campo editable del Día 2 arranca vacío para no arrastrarse automáticamente
+    expect(day2.exercises[0]?.sessionNotes).toBe('');
+    day2.exercises[0]!.sets[0] = {
+      ...day2.exercises[0]!.sets[0]!,
+      weightKg: 82.5,
+      reps: 10,
+      completed: true
+    };
+    await saveActiveWorkout(day2, testDb);
+    await finishActiveWorkout(undefined, testDb);
+
+    // Día 3 ("pero no en los posteriores"): ya NO muestra las notas del Día 1
+    const notesForDay3 = await getLatestRoutineWorkoutSessionNotes(routine.id, testDb);
+    expect(notesForDay3).toEqual({});
   });
 });

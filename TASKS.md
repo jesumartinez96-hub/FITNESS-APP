@@ -142,3 +142,16 @@ Cada fase se ejecuta bajo el flujo obligatorio **Constructor → Auditor QA iOS*
   - Chips predictivos táctiles (`>= 44px`) en Catálogo y Selector de ejercicios (rutinas, añadir y reemplazar en entreno activo), más buscador predictivo directo sobre el selector de 1RM en Progreso.
 - [x] **7.3 Compuerta Auditor QA iOS — Fase 7:**
   - `npm run build` (`tsc -b && vite build`) + `npm run test` (`32/32` Vitest en 7 archivos) + `npm run test:e2e` (`7/7` suites WebKit `390×844 @3x` con consola limpia, inputs `>= 16px`, chips `>= 44px`, `/fuerza-app/` sin 404 y modo 100 % offline).
+
+---
+
+## Fase 8 — Notas de Sesión por Ejercicio (Solo Siguiente Ejecución de la Rutina)
+**Objetivo:** Permitir añadir una nota de sesión individual a cada ejercicio que aparezca como recordatorio únicamente en el siguiente día en que se realice esa rutina (y no en días posteriores), conservando además su registro histórico en cada entrenamiento finalizado.
+
+- [x] **8.1 Modelos, Dominio Puro y Persistencia (`models.ts`, `routineSync.ts`, `workoutRepository.ts`):**
+  - Añadidos `WorkoutExerciseBlock.sessionNotes`, `Workout.exerciseSessionNotes` y `ExerciseLogEntry.sessionNotesSnapshot` sin romper compatibilidad con backups `schemaVersion: 1`.
+  - Implementados `extractNextDayRoutineSessionNotes` y `getLatestRoutineWorkoutSessionNotes` consultando únicamente el último entrenamiento finalizado de la rutina.
+- [x] **8.2 Interfaz de Entreno Activo e Historial (`ActiveWorkoutView.tsx`, `HistoryView.tsx`):**
+  - Aviso ámbar `Nota de la sesión anterior (solo hoy)` + campo `Nota de sesión para el próximo día...` (`font-size >= 16px`, auto-guardado instantáneo, sin alterar `hasRoutineDivergence`) y visualización en Historial.
+- [x] **8.3 Compuerta Auditor QA iOS — Fase 8:**
+  - `npm run build` (`tsc -b && vite build`) + `npm run test` (`34/34` Vitest en 7 archivos) + `npm run test:e2e` (`8/8` suites WebKit `390×844 @3x` verificando el ciclo Día 1 → Día 2 visible → Día 3 oculto, Historial, consola limpia y modo 100 % offline).

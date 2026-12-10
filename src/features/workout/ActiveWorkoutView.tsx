@@ -10,6 +10,7 @@ import {
   FileText,
   Plus,
   RefreshCw,
+  StickyNote,
   Sun,
   Timer,
   Trash2
@@ -22,6 +23,7 @@ import {
   discardActiveWorkout,
   finishActiveWorkout,
   getLatestLogsByExerciseIds,
+  getLatestRoutineWorkoutSessionNotes,
   getPRBaselinesByExerciseIds,
   saveActiveWorkout
 } from '../../db/repositories/workoutRepository';
@@ -130,6 +132,17 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
         ? db.routines.get(workoutState.routineId)
         : undefined,
     [workoutState.routineId]
+  );
+  const routinePrevExerciseNotes = useLiveQuery<
+    Record<string, string>,
+    Record<string, string>
+  >(
+    async () =>
+      workoutState.routineId
+        ? getLatestRoutineWorkoutSessionNotes(workoutState.routineId)
+        : {},
+    [workoutState.routineId],
+    {}
   );
 
   const exercisesById = useMemo(() => {
@@ -729,6 +742,9 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
           {workoutState.exercises.map((block, blockIdx) => {
             const exercise = exercisesById.get(block.exerciseId);
             const previousLog = previousLogsMap[block.exerciseId];
+            const prevExerciseSessionNote = workoutState.routineId
+              ? (routinePrevExerciseNotes[block.exerciseId] ?? '').trim()
+              : (previousLog?.sessionNotesSnapshot ?? '').trim();
             const isEditingRest = editingRestBlockId === block.id;
             let runningNormalCount = 0;
 
@@ -861,7 +877,25 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                   </div>
                 )}
 
-                {/* Notas del ejercicio visibles y editables durante el entreno */}
+                {/* Recordatorio de nota de sesión del ejercicio (solo de la última ejecución de la rutina) */}
+                {prevExerciseSessionNote.length > 0 && (
+                  <div
+                    data-testid={`block-${blockIdx}-prev-session-note`}
+                    className="mt-2.5 flex items-start gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs text-amber-100"
+                  >
+                    <StickyNote className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[11px] font-bold text-amber-300">
+                        Nota de la sesión anterior (solo hoy)
+                      </div>
+                      <p className="mt-0.5 whitespace-pre-line text-xs text-amber-100/95">
+                        {prevExerciseSessionNote}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Notas fijas del ejercicio visibles y editables durante el entreno */}
                 <div className="mt-2.5 relative">
                   <FileText className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-zinc-500" />
                   <input
@@ -876,9 +910,33 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                         )
                       }));
                     }}
-                    placeholder="Añadir nota del ejercicio..."
+                    placeholder="Nota fija del ejercicio (asiento, agarre)..."
                     aria-label={`Notas para ${exercise?.name ?? 'ejercicio'}`}
                     className="h-11 w-full rounded-xl border border-zinc-800/80 bg-zinc-950/60 pr-3 pl-9 text-base text-zinc-200 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+
+                {/* Nota efímera de esta sesión para este ejercicio (se mostrará solo la próxima vez que hagas la rutina) */}
+                <div className="mt-2 relative">
+                  <StickyNote className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-amber-400/80" />
+                  <input
+                    type="text"
+                    data-testid={`block-${blockIdx}-session-note-input`}
+                    value={block.sessionNotes ?? ''}
+                    onChange={(e) => {
+                      const nextSessionNote = e.target.value;
+                      applyWorkoutUpdate((prev) => ({
+                        ...prev,
+                        exercises: prev.exercises.map((b) =>
+                          b.id === block.id
+                            ? { ...b, sessionNotes: nextSessionNote }
+                            : b
+                        )
+                      }));
+                    }}
+                    placeholder="Nota de sesión para el próximo día..."
+                    aria-label={`Nota de sesión para ${exercise?.name ?? 'ejercicio'}`}
+                    className="h-11 w-full rounded-xl border border-amber-500/25 bg-zinc-950/60 pr-3 pl-9 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
                   />
                 </div>
 

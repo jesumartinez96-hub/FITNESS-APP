@@ -1,11 +1,11 @@
 # MEMORY.md — Memoria Viva del Proyecto
 
 ## 1. Estado Actual del Proyecto
-- **Fase activa:** **Fase 7 completada al 100 % (Buscador predictivo, difuso, sinónimos de gimnasio y autocompletado en Catálogo, Selector y Progreso aprobado por el Auditor QA iOS)**.
+- **Fase activa:** **Fase 8 completada al 100 % (Notas de sesión por ejercicio visibles solo en el siguiente día que se haga la rutina y no en los posteriores, aprobada por el Auditor QA iOS)**.
 - **Estado de calidad final verificado:**
-  - `npm run build` (`tsc -b && vite build`): **0 errores**, rutas relativas `./` verificadas bajo subruta `/fuerza-app/`, precache Workbox activo (`117` recursos, `3095.57 KiB`).
-  - `npm run test` (Vitest): **32/32 tests en verde** (7 archivos: motor matemático Epley, series especiales, PRs, volumen mensual, cobertura visual de 108 ejercicios, sincronización/reemplazo/reordenación de rutina activa, motor predictivo/difuso de búsqueda, siembra idempotente incremental, rutinas ilimitadas, eliminación transaccional en historial y backup JSON).
-  - `npm run test:e2e` (Playwright WebKit `390×844 @3x`): **7/7 suites E2E en verde** (`Fase 1`, `Fase 2`, `Fases 3-4`, `Subruta GitHub Pages /fuerza-app/`, `Fase 5`, `Fase 6` y `Fase 7`), `0` errores de consola, inputs `>= 16px`, botones/chips `>= 44px`, `0` scroll horizontal y funcionamiento 100 % offline.
+  - `npm run build` (`tsc -b && vite build`): **0 errores**, rutas relativas `./` verificadas bajo subruta `/fuerza-app/`, precache Workbox activo (`117` recursos, `3099.73 KiB`).
+  - `npm run test` (Vitest): **34/34 tests en verde** (7 archivos: motor matemático Epley, series especiales, PRs, volumen mensual, cobertura visual de 108 ejercicios, sincronización/reemplazo/reordenación y notas efímeras de rutina activa, motor predictivo/difuso de búsqueda, siembra idempotente incremental, rutinas ilimitadas, eliminación transaccional en historial y backup JSON).
+  - `npm run test:e2e` (Playwright WebKit `390×844 @3x`): **8/8 suites E2E en verde** (`Fase 1` a `Fase 8` + `/fuerza-app/`), `0` errores de consola, inputs `>= 16px`, botones/chips `>= 44px`, `0` scroll horizontal y funcionamiento 100 % offline.
 - **Entrega lista para el usuario:** Workflow automático `.github/workflows/deploy.yml` para GitHub Pages y guía sin tecnicismos en `GUIA_INSTALACION_IPHONE.md`.
 
 ---
@@ -103,3 +103,7 @@
   - Creado motor puro offline `src/domain/exerciseSearch.ts` con prefijos por palabra, orden libre, omisión de preposiciones, raíces en español, clave fonética, distancia Damerau-Levenshtein acotada, diccionario de sinónimos de gimnasio (`smith`, `rdl`, `rompecraneos`, `pajaros maquina`, `remo 1 mano`, `pantorrilla`, etc.), ranking por relevancia y chips de autocompletado (`PredictiveSearchChips.tsx`).
   - Integrado en Catálogo de Ejercicios, Selector de Ejercicios (rutinas, añadir y reemplazar en entreno activo) y selector de 1RM en Progreso (`analytics-exercise-search`).
   - Superada la auditoría completa del **Auditor QA iOS**: `npm run build` (`0` errores, `117` recursos precacheados), `32/32` tests Vitest y `7/7` suites E2E WebKit `390×844 @3x` (incluyendo modo 100 % offline y `/fuerza-app/`).
+- **2026-12-10 (Sesión 10 — Fase 8: Notas de Sesión por Ejercicio para el Siguiente Día de Rutina):**
+  - Añadidos `WorkoutExerciseBlock.sessionNotes`, `Workout.exerciseSessionNotes` y `ExerciseLogEntry.sessionNotesSnapshot`, junto con `extractNextDayRoutineSessionNotes` (`routineSync.ts`) y `getLatestRoutineWorkoutSessionNotes` (`workoutRepository.ts`).
+  - Integrado aviso destacado `Nota de la sesión anterior (solo hoy)` e input `Nota de sesión para el próximo día...` (`>= 16px`, sin alterar `hasRoutineDivergence`) en `ActiveWorkoutView.tsx`, más registro histórico en `HistoryView.tsx`.
+  - Superada la auditoría completa del **Auditor QA iOS**: `npm run build` (`0` errores, `117` recursos precacheados), `34/34` tests Vitest y `8/8` suites E2E WebKit `390×844 @3x` (verificando Día 1 → Día 2 visible → Día 3 oculto y modo 100 % offline).
