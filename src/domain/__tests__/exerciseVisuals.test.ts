@@ -47,4 +47,21 @@ describe('Sistema visual offline de ejercicios antropomórficos con músculos en
       }
     }
   });
+
+  it('asigna ilustraciones distintas y correctas a los ejercicios corregidos (T-bar, pecho apoyado, Multipower, aducción/abducción)', () => {
+    const tBar = EXERCISE_VISUAL_MAP['ex_remo_en_t']!.imageFile;
+    const chestSupported = EXERCISE_VISUAL_MAP['ex_remo_maquina_pecho_apoyado']!.imageFile;
+    const smithIncline = EXERCISE_VISUAL_MAP['ex_press_inclinado_multipower']!.imageFile;
+    expect(new Set([tBar, chestSupported, smithIncline]).size).toBe(3);
+
+    expect(EXERCISE_VISUAL_MAP['ex_aduccion_cadera_maquina']!.imageFile).not.toBe(
+      EXERCISE_VISUAL_MAP['ex_abduccion_cadera_maquina']!.imageFile
+    );
+    expect(EXERCISE_VISUAL_MAP['ex_pull_through_polea']!.imageFile).not.toBe(
+      EXERCISE_VISUAL_MAP['ex_peso_muerto_rumano_barra']!.imageFile
+    );
+    expect(EXERCISE_VISUAL_MAP['ex_remo_unilateral_polea']!.imageFile).not.toBe(
+      EXERCISE_VISUAL_MAP['ex_remo_polea_baja']!.imageFile
+    );
+  });
 });

@@ -78,7 +78,7 @@ export const EXERCISE_VISUAL_MAP: Record<string, ExerciseVisualInfo> = {
     cue: 'Asegura las piernas en los rodillos y dirige la barra al pectoral inferior.'
   },
   ex_press_inclinado_multipower: {
-    imageFile: 'ek_0081.png',
+    imageFile: 'gen_smith_incline_press.png',
     movementLabel: 'Empuje inclinado guiado',
     cue: 'Controla la fase excéntrica de 2 segundos y empuja sin bloquear codos.'
   },
@@ -120,7 +120,7 @@ export const EXERCISE_VISUAL_MAP: Record<string, ExerciseVisualInfo> = {
     cue: 'Mantén el pecho erguido, estira dorsales al frente y retrae al tirar.'
   },
   ex_remo_maquina_pecho_apoyado: {
-    imageFile: 'ek_0029.png',
+    imageFile: 'gen_chest_supported_row.png',
     movementLabel: 'Remo guiado con apoyo',
     cue: 'Apoya el esternón en el cojín para aislar la espalda media sin impulso lumbar.'
   },
@@ -145,7 +145,7 @@ export const EXERCISE_VISUAL_MAP: Record<string, ExerciseVisualInfo> = {
     cue: 'Mantén codos pegados al cuerpo buscando máxima amplitud en el dorsal bajo.'
   },
   ex_remo_en_t: {
-    imageFile: 'ek_0029.png',
+    imageFile: 'gen_t_bar_row.png',
     movementLabel: 'Remo en barra T',
     cue: 'Bloquea el core y tira llevando los codos atrás por encima de la línea dorsal.'
   },
@@ -155,7 +155,7 @@ export const EXERCISE_VISUAL_MAP: Record<string, ExerciseVisualInfo> = {
     cue: 'Torso paralelo al suelo; cada repetición parte muerta desde el suelo.'
   },
   ex_remo_unilateral_polea: {
-    imageFile: 'ek_0025.png',
+    imageFile: 'gen_single_arm_cable_row.png',
     movementLabel: 'Remo a una mano en polea',
     cue: 'Permite una ligera rotación controlada del torso al estirar y al contraer.'
   },
@@ -197,7 +197,7 @@ export const EXERCISE_VISUAL_MAP: Record<string, ExerciseVisualInfo> = {
     cue: 'Torso inclinado adelante; abre los brazos enfocando la parte trasera del hombro.'
   },
   ex_face_pull_polea: {
-    imageFile: 'ek_0035.png',
+    imageFile: 'gen_face_pull.png',
     movementLabel: 'Tracción facial con cuerda',
     cue: 'Tira de la cuerda hacia la frente rotando externamente las muñecas al final.'
   },
@@ -217,7 +217,7 @@ export const EXERCISE_VISUAL_MAP: Record<string, ExerciseVisualInfo> = {
     cue: 'Sube las mancuernas al frente sin balancear la espalda.'
   },
   ex_pajaros_maquina_pec_deck: {
-    imageFile: 'ek_0020.png',
+    imageFile: 'gen_reverse_pec_deck.png',
     movementLabel: 'Apertura posterior en máquina',
     cue: 'Empuja los brazos hacia atrás manteniendo hombros bajos y cuello relajado.'
   },
@@ -351,7 +351,7 @@ export const EXERCISE_VISUAL_MAP: Record<string, ExerciseVisualInfo> = {
     cue: 'Asegura el cinturón sobre la cadera y sostén 1 segundo en la contracción máxima.'
   },
   ex_aduccion_cadera_maquina: {
-    imageFile: 'ek_0157.png',
+    imageFile: 'gen_hip_adduction.png',
     movementLabel: 'Aducción de cadera sentada',
     cue: 'Junta los muslos de forma controlada buscando rango completo en aductores.'
   },
@@ -366,7 +366,7 @@ export const EXERCISE_VISUAL_MAP: Record<string, ExerciseVisualInfo> = {
     cue: 'Barra sobre trapecios; inclina el torso empujando la cadera atrás con espalda recta.'
   },
   ex_pull_through_polea: {
-    imageFile: 'ek_0118.png',
+    imageFile: 'gen_cable_pull_through.png',
     movementLabel: 'Extensión de cadera en polea',
     cue: 'De espaldas a la polea baja, flexiona la cadera y finaliza apretando glúteos.'
   },
@@ -418,7 +418,7 @@ export const EXERCISE_VISUAL_MAP: Record<string, ExerciseVisualInfo> = {
     cue: 'Tira separando ligeramente las puntas de la cuerda en la parte alta.'
   },
   ex_curl_bayesian_polea: {
-    imageFile: 'ek_0247.png',
+    imageFile: 'gen_bayesian_curl.png',
     movementLabel: 'Curl unilateral tras el torso',
     cue: 'Da un paso adelante respecto a la polea baja para máxima tensión en estiramiento.'
   },
@@ -507,7 +507,7 @@ export const EXERCISE_VISUAL_MAP: Record<string, ExerciseVisualInfo> = {
     cue: 'Extiende las manos al frente resistiendo que la polea gire tu torso.'
   },
   ex_lenador_polea: {
-    imageFile: 'ek_0289.png',
+    imageFile: 'gen_cable_woodchopper.png',
     movementLabel: 'Rotación diagonal de core',
     cue: 'Gira el tronco de forma controlada desde las costillas manteniendo brazos largos.'
   },
@@ -539,7 +539,7 @@ export const EXERCISE_VISUAL_MAP: Record<string, ExerciseVisualInfo> = {
     cue: 'Apoya solo la parte delantera del pie en el borde inferior con rodillas firmes.'
   },
   ex_gemelos_multipower: {
-    imageFile: 'ek_0281.png',
+    imageFile: 'gen_smith_calf_raise.png',
     movementLabel: 'Gemelos de pie sobre escalón',
     cue: 'Usa un disco o escalón estable para bajar el talón todo lo posible.'
   },
@@ -549,7 +549,7 @@ export const EXERCISE_VISUAL_MAP: Record<string, ExerciseVisualInfo> = {
     cue: 'Sujétate ligeramente para equilibrarte y completa el rango en cada pierna.'
   },
   ex_gemelos_burro_maquina: {
-    imageFile: 'ek_0275.png',
+    imageFile: 'gen_donkey_calf_raise.png',
     movementLabel: 'Gemelos inclinado (Donkey)',
     cue: 'Cadera flexionada a ~90° para estirar al máximo el gastrocnemio.'
   },
@@ -637,7 +637,7 @@ function inferVisualFromGroupAndEquipment(
       }
       if (equipment === 'Máquina') {
         return {
-          imageFile: 'ek_0029.png',
+          imageFile: 'gen_chest_supported_row.png',
           movementLabel: 'Remo guiado en máquina',
           cue: 'Aprieta la espalda media al final de cada repetición.'
         };
