@@ -130,3 +130,15 @@ Cada fase se ejecuta bajo el flujo obligatorio **Constructor → Auditor QA iOS*
   - Detección en vivo de cambios respecto a la rutina original (`Rutina al día` / `Cambios en vivo`) con botón **`Actualizar rutina`** en vivo y red de seguridad **`Actualizar rutina original con estos cambios`** en la tarjeta de cierre.
 - [x] **6.4 Compuerta Auditor QA iOS — Fase 6:**
   - `npm run build` (`tsc -b && vite build`) + `npm run test` (`27/27` Vitest en 6 archivos) + `npm run test:e2e` (`6/6` suites WebKit `390×844 @3x` con consola limpia, ergonomía táctil, persistencia tras recarga y modo 100 % offline).
+
+---
+
+## Fase 7 — Buscador Predictivo, Difuso, Sinónimos y Autocompletado de Ejercicios
+**Objetivo:** Permitir encontrar cualquier ejercicio sin escribir su nombre exacto mediante búsqueda predictiva por prefijos, orden libre de palabras, tolerancia a erratas/fonética española, diccionario offline de sinónimos de gimnasio y chips de autocompletado en un toque.
+
+- [x] **7.1 Motor Puro de Búsqueda Predictiva y Difusa (`src/domain/exerciseSearch.ts`):**
+  - Tokenización sin preposiciones obligatorias, raíces en español (`stemSpanishToken`), clave fonética española (`toSpanishPhoneticKey`), distancia Damerau-Levenshtein acotada (`damerauLevenshteinWithin`), diccionario offline de sinónimos (`CONCEPT_SYNONYMS`), ranking por relevancia (`searchAndRankExercises`) y autocompletado predictivo (`getPredictiveSuggestions`, `applyPredictiveSuggestion`).
+- [x] **7.2 Integración en Catálogo, Selector y Progreso (`exerciseRepository.ts`, `PredictiveSearchChips.tsx`, `ExercisesCatalogView.tsx`, `ExercisePickerModal.tsx`, `Exercise1RMProgressCard.tsx`):**
+  - Chips predictivos táctiles (`>= 44px`) en Catálogo y Selector de ejercicios (rutinas, añadir y reemplazar en entreno activo), más buscador predictivo directo sobre el selector de 1RM en Progreso.
+- [x] **7.3 Compuerta Auditor QA iOS — Fase 7:**
+  - `npm run build` (`tsc -b && vite build`) + `npm run test` (`32/32` Vitest en 7 archivos) + `npm run test:e2e` (`7/7` suites WebKit `390×844 @3x` con consola limpia, inputs `>= 16px`, chips `>= 44px`, `/fuerza-app/` sin 404 y modo 100 % offline).

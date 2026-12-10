@@ -4,12 +4,17 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { db } from '../../db/database';
 import { filterExercisesInMemory } from '../../db/repositories/exerciseRepository';
 import {
+  applyPredictiveSuggestion,
+  getPredictiveSuggestions
+} from '../../domain/exerciseSearch';
+import {
   MUSCLE_GROUPS,
   type Exercise,
   type MuscleGroup
 } from '../../domain/models';
 import { ExerciseFormModal } from './ExerciseFormModal';
 import { ExerciseIllustration } from './ExerciseIllustration';
+import { PredictiveSearchChips } from './PredictiveSearchChips';
 
 interface ExercisePickerModalProps {
   isOpen: boolean;
@@ -51,6 +56,11 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
       muscleGroup: selectedMuscle
     });
   }, [allExercises, searchQuery, selectedMuscle]);
+
+  const predictiveSuggestions = useMemo(
+    () => getPredictiveSuggestions(filteredExercises, searchQuery),
+    [filteredExercises, searchQuery]
+  );
 
   if (!isOpen) return null;
 
@@ -110,17 +120,38 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
           </div>
         </div>
 
-        {/* Buscador */}
-        <div className="relative mb-3">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-5 w-5 -translate-y-1/2 text-zinc-500" />
-          <input
-            type="search"
-            inputMode="search"
-            data-testid="picker-search-input"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar ejercicio o músculo..."
-            className="h-12 w-full rounded-2xl border border-zinc-800 bg-zinc-900 pr-4 pl-11 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none"
+        {/* Buscador predictivo */}
+        <div className="mb-2.5 shrink-0 space-y-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-5 w-5 -translate-y-1/2 text-zinc-500" />
+            <input
+              type="search"
+              inputMode="search"
+              data-testid="picker-search-input"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Buscar (ej. banca mancuerna, rdl, smith...)"
+              className={`h-12 w-full rounded-2xl border border-zinc-800 bg-zinc-900 pl-11 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none ${
+                searchQuery.length > 0 ? 'pr-12' : 'pr-4'
+              }`}
+            />
+            {searchQuery.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Limpiar búsqueda"
+                className="absolute top-1/2 right-1 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-zinc-400 active:text-zinc-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+
+          <PredictiveSearchChips
+            suggestions={predictiveSuggestions}
+            onSelectSuggestion={(word) =>
+              setSearchQuery((prev) => applyPredictiveSuggestion(prev, word))
+            }
           />
         </div>
 

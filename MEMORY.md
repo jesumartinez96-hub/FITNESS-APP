@@ -1,11 +1,11 @@
 # MEMORY.md — Memoria Viva del Proyecto
 
 ## 1. Estado Actual del Proyecto
-- **Fase activa:** **Fase 6 completada al 100 % (Reemplazo y reordenación de ejercicios en rutina activa, notas de sesión y actualización permanente de la rutina original en vivo aprobadas por el Auditor QA iOS)**.
+- **Fase activa:** **Fase 7 completada al 100 % (Buscador predictivo, difuso, sinónimos de gimnasio y autocompletado en Catálogo, Selector y Progreso aprobado por el Auditor QA iOS)**.
 - **Estado de calidad final verificado:**
-  - `npm run build` (`tsc -b && vite build`): **0 errores**, rutas relativas `./` verificadas bajo subruta `/fuerza-app/`, precache Workbox activo (`117` recursos, `3083.63 KiB`).
-  - `npm run test` (Vitest): **27/27 tests en verde** (6 archivos: motor matemático Epley, series especiales, PRs, volumen mensual, cobertura visual de 108 ejercicios, sincronización/reemplazo/reordenación de rutina activa, siembra idempotente incremental, rutinas ilimitadas, eliminación transaccional en historial y backup JSON).
-  - `npm run test:e2e` (Playwright WebKit `390×844 @3x`): **6/6 suites E2E en verde** (`Fase 1`, `Fase 2`, `Fases 3-4`, `Subruta GitHub Pages /fuerza-app/`, `Fase 5` y `Fase 6`), `0` errores de consola, inputs `>= 16px`, botones `>= 44×44 px`, `0` scroll horizontal y funcionamiento 100 % offline.
+  - `npm run build` (`tsc -b && vite build`): **0 errores**, rutas relativas `./` verificadas bajo subruta `/fuerza-app/`, precache Workbox activo (`117` recursos, `3095.57 KiB`).
+  - `npm run test` (Vitest): **32/32 tests en verde** (7 archivos: motor matemático Epley, series especiales, PRs, volumen mensual, cobertura visual de 108 ejercicios, sincronización/reemplazo/reordenación de rutina activa, motor predictivo/difuso de búsqueda, siembra idempotente incremental, rutinas ilimitadas, eliminación transaccional en historial y backup JSON).
+  - `npm run test:e2e` (Playwright WebKit `390×844 @3x`): **7/7 suites E2E en verde** (`Fase 1`, `Fase 2`, `Fases 3-4`, `Subruta GitHub Pages /fuerza-app/`, `Fase 5`, `Fase 6` y `Fase 7`), `0` errores de consola, inputs `>= 16px`, botones/chips `>= 44px`, `0` scroll horizontal y funcionamiento 100 % offline.
 - **Entrega lista para el usuario:** Workflow automático `.github/workflows/deploy.yml` para GitHub Pages y guía sin tecnicismos en `GUIA_INSTALACION_IPHONE.md`.
 
 ---
@@ -99,3 +99,7 @@
   - Implementadas funciones puras en `src/domain/routineSync.ts` (`reorderWorkoutExercises`, `replaceExerciseInWorkoutBlock`, `buildRoutineExercisesFromWorkoutBlocks`, `hasRoutineDivergence`) y transacciones Dexie (`updateRoutineFromWorkout`, `updateFinishedWorkoutNotes`).
   - Añadido modo de selección única en `ExercisePickerModal`, barra de acciones táctiles (`Reemplazar`, `Subir`, `Bajar`) por ejercicio en `ActiveWorkoutView`, campo de **Notas de la sesión** (en entreno activo, resumen post-entreno e historial con edición posterior) y botón **Actualizar rutina** en vivo (más opción post-entreno si quedaron cambios sin sincronizar).
   - Superada la auditoría completa del **Auditor QA iOS**: `npm run build` (0 errores, `117` recursos precacheados), `27/27` tests Vitest y `6/6` suites E2E WebKit `390×844 @3x` (incluyendo modo 100 % offline y `/fuerza-app/`).
+- **2026-12-10 (Sesión 9 — Fase 7: Buscador Predictivo, Difuso, Sinónimos y Autocompletado):**
+  - Creado motor puro offline `src/domain/exerciseSearch.ts` con prefijos por palabra, orden libre, omisión de preposiciones, raíces en español, clave fonética, distancia Damerau-Levenshtein acotada, diccionario de sinónimos de gimnasio (`smith`, `rdl`, `rompecraneos`, `pajaros maquina`, `remo 1 mano`, `pantorrilla`, etc.), ranking por relevancia y chips de autocompletado (`PredictiveSearchChips.tsx`).
+  - Integrado en Catálogo de Ejercicios, Selector de Ejercicios (rutinas, añadir y reemplazar en entreno activo) y selector de 1RM en Progreso (`analytics-exercise-search`).
+  - Superada la auditoría completa del **Auditor QA iOS**: `npm run build` (`0` errores, `117` recursos precacheados), `32/32` tests Vitest y `7/7` suites E2E WebKit `390×844 @3x` (incluyendo modo 100 % offline y `/fuerza-app/`).

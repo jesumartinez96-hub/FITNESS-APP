@@ -1,6 +1,7 @@
-import { TrendingUp, Trophy } from 'lucide-react';
+import { Search, TrendingUp, Trophy, X } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 import { buildExercise1RMTimeline } from '../../domain/analytics';
+import { searchAndRankExercises } from '../../domain/exerciseSearch';
 import {
   formatEstimated1RMKg,
   formatWeightKg
@@ -49,12 +50,30 @@ export const Exercise1RMProgressCard: React.FC<Exercise1RMProgressCardProps> = (
     [sortedExercises, logsByExercise]
   );
 
+  const [analyticsSearchQuery, setAnalyticsSearchQuery] = useState('');
   const [selectedExerciseId, setSelectedExerciseId] = useState<string>('');
   const [selectedPointIndex, setSelectedPointIndex] = useState<number | null>(
     null
   );
 
+  const filteredExercisesForSelect = useMemo(() => {
+    if (analyticsSearchQuery.trim().length === 0) {
+      return sortedExercises;
+    }
+    return searchAndRankExercises(sortedExercises, analyticsSearchQuery);
+  }, [sortedExercises, analyticsSearchQuery]);
+
   useEffect(() => {
+    if (analyticsSearchQuery.trim().length > 0) {
+      if (
+        filteredExercisesForSelect.length > 0 &&
+        !filteredExercisesForSelect.some((e) => e.id === selectedExerciseId)
+      ) {
+        setSelectedExerciseId(filteredExercisesForSelect[0]!.id);
+      }
+      return;
+    }
+
     if (sortedExercises.length === 0) return;
     if (
       !selectedExerciseId ||
@@ -66,7 +85,13 @@ export const Exercise1RMProgressCard: React.FC<Exercise1RMProgressCardProps> = (
         sortedExercises[0]!.id;
       setSelectedExerciseId(preferred);
     }
-  }, [sortedExercises, trainedExercises, selectedExerciseId]);
+  }, [
+    sortedExercises,
+    trainedExercises,
+    filteredExercisesForSelect,
+    analyticsSearchQuery,
+    selectedExerciseId
+  ]);
 
   const selectedLogs = useMemo(
     () => logsByExercise.get(selectedExerciseId) ?? [],
@@ -194,8 +219,34 @@ export const Exercise1RMProgressCard: React.FC<Exercise1RMProgressCardProps> = (
         </div>
       )}
 
-      {/* Selector completo de ejercicio (font-size >= 16px) */}
-      <div>
+      {/* Buscador predictivo + selector de ejercicio (font-size >= 16px) */}
+      <div className="space-y-2">
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+          <input
+            type="search"
+            inputMode="search"
+            data-testid="analytics-exercise-search"
+            aria-label="Buscar ejercicio en progreso"
+            value={analyticsSearchQuery}
+            onChange={(e) => setAnalyticsSearchQuery(e.target.value)}
+            placeholder="Buscar ejercicio (ej. banca, rdl, remo polea...)"
+            className={`h-11 w-full rounded-xl border border-zinc-800 bg-zinc-950 pl-10 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none ${
+              analyticsSearchQuery.length > 0 ? 'pr-11' : 'pr-3'
+            }`}
+          />
+          {analyticsSearchQuery.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setAnalyticsSearchQuery('')}
+              aria-label="Limpiar búsqueda de progreso"
+              className="absolute top-1/2 right-0.5 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-zinc-400 active:text-zinc-100"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
         <label htmlFor="analytics-exercise-select" className="sr-only">
           Seleccionar ejercicio para ver progreso
         </label>
@@ -206,14 +257,18 @@ export const Exercise1RMProgressCard: React.FC<Exercise1RMProgressCardProps> = (
           onChange={(e) => setSelectedExerciseId(e.target.value)}
           className="h-12 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-base font-medium text-zinc-100 focus:border-blue-500 focus:outline-none"
         >
-          {sortedExercises.map((ex) => {
-            const count = logsByExercise.get(ex.id)?.length ?? 0;
-            return (
-              <option key={ex.id} value={ex.id}>
-                {count > 0 ? `★ ${ex.name} (${count})` : ex.name}
-              </option>
-            );
-          })}
+          {filteredExercisesForSelect.length === 0 ? (
+            <option value="">Sin coincidencias para esa búsqueda</option>
+          ) : (
+            filteredExercisesForSelect.map((ex) => {
+              const count = logsByExercise.get(ex.id)?.length ?? 0;
+              return (
+                <option key={ex.id} value={ex.id}>
+                  {count > 0 ? `★ ${ex.name} (${count})` : ex.name}
+                </option>
+              );
+            })
+          )}
         </select>
       </div>
 

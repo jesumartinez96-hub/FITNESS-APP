@@ -13,6 +13,10 @@ import React, { useMemo, useState } from 'react';
 import { db } from '../../db/database';
 import { filterExercisesInMemory } from '../../db/repositories/exerciseRepository';
 import {
+  applyPredictiveSuggestion,
+  getPredictiveSuggestions
+} from '../../domain/exerciseSearch';
+import {
   MUSCLE_GROUPS,
   type Exercise,
   type MuscleGroup
@@ -22,6 +26,7 @@ import {
   formatRestSecondsLabel
 } from './ExerciseFormModal';
 import { ExerciseIllustration } from './ExerciseIllustration';
+import { PredictiveSearchChips } from './PredictiveSearchChips';
 
 export const ExercisesCatalogView: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -46,6 +51,11 @@ export const ExercisesCatalogView: React.FC = () => {
       onlyCustom
     });
   }, [allExercises, searchQuery, selectedMuscle, onlyCustom]);
+
+  const predictiveSuggestions = useMemo(
+    () => getPredictiveSuggestions(filteredExercises, searchQuery),
+    [filteredExercises, searchQuery]
+  );
 
   const customCount = useMemo(() => {
     if (!allExercises) return 0;
@@ -92,31 +102,40 @@ export const ExercisesCatalogView: React.FC = () => {
         </button>
       </div>
 
-      {/* Buscador instantáneo sin sensibilidad a tildes (font-size >= 16px) */}
-      <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-5 w-5 -translate-y-1/2 text-zinc-500" />
-        <input
-          type="search"
-          inputMode="search"
-          data-testid="search-exercises-input"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Buscar ejercicio o músculo..."
-          aria-label="Buscar ejercicio"
-          className={`h-12 w-full rounded-2xl border border-zinc-800 bg-zinc-900 pl-11 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none ${
-            searchQuery.length > 0 ? 'pr-12' : 'pr-4'
-          }`}
+      {/* Buscador predictivo tolerante a erratas, prefijos y sinónimos (font-size >= 16px) */}
+      <div className="space-y-2">
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-5 w-5 -translate-y-1/2 text-zinc-500" />
+          <input
+            type="search"
+            inputMode="search"
+            data-testid="search-exercises-input"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Buscar (ej. banca mancuerna, rdl, smith...)"
+            aria-label="Buscar ejercicio"
+            className={`h-12 w-full rounded-2xl border border-zinc-800 bg-zinc-900 pl-11 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none ${
+              searchQuery.length > 0 ? 'pr-12' : 'pr-4'
+            }`}
+          />
+          {searchQuery.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Limpiar búsqueda"
+              className="absolute top-1/2 right-1 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-zinc-400 active:text-zinc-100"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        <PredictiveSearchChips
+          suggestions={predictiveSuggestions}
+          onSelectSuggestion={(word) =>
+            setSearchQuery((prev) => applyPredictiveSuggestion(prev, word))
+          }
         />
-        {searchQuery.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setSearchQuery('')}
-            aria-label="Limpiar búsqueda"
-            className="absolute top-1/2 right-1 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-zinc-400 active:text-zinc-100"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        )}
       </div>
 
       {/* Carrusel táctil horizontal de filtros por músculo */}

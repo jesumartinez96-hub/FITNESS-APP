@@ -1,3 +1,4 @@
+import { searchAndRankExercises } from '../../domain/exerciseSearch';
 import type { EquipmentType, Exercise, MuscleGroup } from '../../domain/models';
 import { normalizeSearchText } from '../../services/numberParser';
 import { db, type HevyLocalPWA_DB } from '../database';
@@ -35,27 +36,19 @@ export function filterExercisesInMemory(
   exercises: Exercise[],
   options: ExerciseFilterOptions = {}
 ): Exercise[] {
-  const normalizedQuery = options.query ? normalizeSearchText(options.query) : '';
-  const muscleFilter = options.muscleGroup && options.muscleGroup !== 'Todos'
-    ? options.muscleGroup
-    : null;
+  const muscleFilter =
+    options.muscleGroup && options.muscleGroup !== 'Todos'
+      ? options.muscleGroup
+      : null;
 
-  return exercises
-    .filter((ex) => {
-      if (ex.isArchived) return false;
-      if (options.onlyCustom && !ex.isCustom) return false;
-      if (muscleFilter && ex.muscleGroup !== muscleFilter) return false;
+  const filtered = exercises.filter((ex) => {
+    if (ex.isArchived) return false;
+    if (options.onlyCustom && !ex.isCustom) return false;
+    if (muscleFilter && ex.muscleGroup !== muscleFilter) return false;
+    return true;
+  });
 
-      if (normalizedQuery.length > 0) {
-        const haystack = normalizeSearchText(
-          `${ex.name} ${ex.muscleGroup} ${ex.equipment}`
-        );
-        return haystack.includes(normalizedQuery);
-      }
-
-      return true;
-    })
-    .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  return searchAndRankExercises(filtered, options.query);
 }
 
 export async function listActiveExercises(
