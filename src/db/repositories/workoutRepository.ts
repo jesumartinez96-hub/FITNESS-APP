@@ -339,7 +339,7 @@ export async function finishActiveWorkout(
         startedAt: active.startedAt,
         finishedAt,
         durationSeconds,
-        notes: active.notes.trim(),
+        notes: (active.notes ?? '').trim(),
         totalVolumeKg: totals.totalVolumeKg,
         effectiveSetsCount: totals.effectiveSetsCount,
         prsCount: totalPRsCount,
@@ -374,6 +374,27 @@ export async function deleteFinishedWorkout(
   await targetDb.transaction('rw', [targetDb.workouts, targetDb.exerciseLogs], async () => {
     await targetDb.workouts.delete(workoutId);
     await targetDb.exerciseLogs.where('workoutId').equals(workoutId).delete();
+  });
+}
+
+/**
+ * Actualiza las notas generales de sesión de un entrenamiento ya finalizado en el historial.
+ */
+export async function updateFinishedWorkoutNotes(
+  workoutId: string,
+  notes: string,
+  targetDb: HevyLocalPWA_DB = db
+): Promise<Workout | null> {
+  return targetDb.transaction('rw', targetDb.workouts, async () => {
+    const existing = await targetDb.workouts.get(workoutId);
+    if (!existing) return null;
+
+    const updated: Workout = {
+      ...existing,
+      notes: notes.trim()
+    };
+    await targetDb.workouts.put(updated);
+    return updated;
   });
 }
 

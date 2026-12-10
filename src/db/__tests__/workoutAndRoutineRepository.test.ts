@@ -7,7 +7,8 @@ import {
   createRoutine,
   deleteRoutine,
   duplicateRoutine,
-  listRoutines
+  listRoutines,
+  updateRoutineFromWorkout
 } from '../repositories/routineRepository';
 import {
   deleteExerciseBlockFromFinishedWorkout,
@@ -18,8 +19,14 @@ import {
   listFinishedWorkouts,
   saveActiveWorkout,
   startEmptyWorkout,
-  startWorkoutFromRoutine
+  startWorkoutFromRoutine,
+  updateFinishedWorkoutNotes
 } from '../repositories/workoutRepository';
+import {
+  hasRoutineDivergence,
+  reorderWorkoutExercises,
+  replaceExerciseInWorkoutBlock
+} from '../../domain/routineSync';
 import { ensureDatabaseSeeded } from '../seedExercises';
 
 describe('Rutinas ilimitadas y ciclo transaccional de Entrenamiento Activo -> Historial', () => {
@@ -247,5 +254,97 @@ describe('Rutinas ilimitadas y ciclo transaccional de Entrenamiento Activo -> Hi
     expect(afterLastSet).toBeNull();
     expect(await listFinishedWorkouts(testDb)).toHaveLength(0);
     expect(await getLatestExerciseLog('ex_press_banca_barra', testDb)).toBeUndefined();
+  });
+
+  it('persiste notas de sesión, reemplazo y reordenación en rutina activa y actualiza permanentemente la rutina original', async () => {
+    const routine = await createRoutine(
+      {
+        name: 'Torso Fuerza',
+        exercises: [
+          {
+            id: 'ri_bench',
+            exerciseId: 'ex_press_banca_barra',
+            restSeconds: 120,
+            notes: '',
+            sets: [
+              createRoutineSetTemplate('warmup'),
+              createRoutineSetTemplate('normal'),
+              createRoutineSetTemplate('normal')
+            ]
+          },
+          {
+            id: 'ri_row',
+            exerciseId: 'ex_remo_con_barra',
+            restSeconds: 120,
+            notes: '',
+            sets: [createRoutineSetTemplate('normal'), createRoutineSetTemplate('normal')]
+          }
+        ]
+      },
+      testDb
+    );
+
+    const active = await startWorkoutFromRoutine(routine.id, testDb);
+    expect(hasRoutineDivergence(routine, active.exercises, active.title)).toBe(false);
+
+    // 1. Añadir notas de sesión
+    active.notes = 'Sensaciones excelentes, sueño 8h';
+
+    // 2. Reemplazar Press de Banca con Barra -> Press Inclinado en Multipower
+    const smithEx = await testDb.exercises.get('ex_press_inclinado_multipower');
+    expect(smithEx).toBeDefined();
+    active.exercises[0] = replaceExerciseInWorkoutBlock(active.exercises[0]!, smithEx!);
+
+    // 3. Reordenar: Remo con Barra primero, Press Inclinado en Multipower segundo
+    active.exercises = reorderWorkoutExercises(active.exercises, 0, 1);
+    expect(active.exercises.map((b) => b.exerciseId)).toEqual([
+      'ex_remo_con_barra',
+      'ex_press_inclinado_multipower'
+    ]);
+    expect(hasRoutineDivergence(routine, active.exercises, active.title)).toBe(true);
+
+    // 4. Actualizar permanentemente la rutina original en vivo
+    const updatedRoutine = await updateRoutineFromWorkout(
+      routine.id,
+      { title: active.title, exercises: active.exercises },
+      testDb
+    );
+    expect(updatedRoutine.exercises.map((e) => e.exerciseId)).toEqual([
+      'ex_remo_con_barra',
+      'ex_press_inclinado_multipower'
+    ]);
+    expect(updatedRoutine.exercises[1]?.sets.map((s) => s.type)).toEqual([
+      'warmup',
+      'normal',
+      'normal'
+    ]);
+    expect(hasRoutineDivergence(updatedRoutine, active.exercises, active.title)).toBe(false);
+
+    // 5. Finalizar entrenamiento y verificar notas de sesión + edición posterior en historial
+    active.exercises[0]!.sets[0] = {
+      ...active.exercises[0]!.sets[0]!,
+      weightKg: 70,
+      reps: 10,
+      completed: true
+    };
+    await saveActiveWorkout(active, testDb);
+    const finished = await finishActiveWorkout(active.startedAt + 1800_000, testDb);
+    expect(finished.notes).toBe('Sensaciones excelentes, sueño 8h');
+
+    const editedNotesWorkout = await updateFinishedWorkoutNotes(
+      finished.id,
+      'Sensaciones excelentes, sueño 8h + cardio 10 min',
+      testDb
+    );
+    expect(editedNotesWorkout?.notes).toBe(
+      'Sensaciones excelentes, sueño 8h + cardio 10 min'
+    );
+
+    // 6. Iniciar de nuevo la rutina original -> refleja el reemplazo y nuevo orden permanentes
+    const nextSession = await startWorkoutFromRoutine(routine.id, testDb);
+    expect(nextSession.exercises.map((b) => b.exerciseId)).toEqual([
+      'ex_remo_con_barra',
+      'ex_press_inclinado_multipower'
+    ]);
   });
 });

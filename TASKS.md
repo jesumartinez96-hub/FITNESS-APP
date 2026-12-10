@@ -113,3 +113,20 @@ Cada fase se ejecuta bajo el flujo obligatorio **Constructor → Auditor QA iOS*
   - En historial: modo `Editar / Eliminar series` con recálculo transaccional de volumen efectivo, PRs y `exerciseLogs` (`deleteSetFromFinishedWorkout`, `deleteExerciseBlockFromFinishedWorkout`).
 - [x] **5.4 Compuerta Auditor QA iOS — Fase 5:**
   - `npm run build` (`tsc -b && vite build`) + `npm run test` (`21/21` Vitest) + `npm run test:e2e` (`5/5` suites WebKit `390×844 @3x` incluyendo inspección visual, `/fuerza-app/` sin 404 y modo 100 % offline).
+
+---
+
+## Fase 6 — Rutina Activa Avanzada: Reemplazar, Reordenar, Notas de Sesión y Actualizar Rutina en Vivo
+**Objetivo:** Permitir modificar sobre la marcha una rutina activa reemplazando y reordenando ejercicios, registrar y consultar notas generales de sesión, y actualizar permanentemente la rutina original con los cambios realizados en vivo.
+
+- [x] **6.1 Dominio Puro y Repositorios Transaccionales (`src/domain/routineSync.ts`, `routineRepository.ts`, `workoutRepository.ts`):**
+  - Funciones puras `reorderWorkoutExercises`, `replaceExerciseInWorkoutBlock`, `buildRoutineExercisesFromWorkoutBlocks` y `hasRoutineDivergence`.
+  - Transacciones atómicas Dexie `updateRoutineFromWorkout` y `updateFinishedWorkoutNotes`.
+- [x] **6.2 Reemplazo y Reordenación en Entrenamiento Activo (`ActiveWorkoutView`, `ExercisePickerModal`):**
+  - Modo de selección única (`selectionMode="single"`) con exclusión del ejercicio actual (`Actual`) en `ExercisePickerModal`.
+  - Barra táctil por bloque (`>= 44×44 px`) con botones **`Reemplazar`**, **`Subir`** y **`Bajar`** persistidos en tiempo real en IndexedDB.
+- [x] **6.3 Notas de Sesión y Sincronización Permanente con la Rutina Original (`ActiveWorkoutView`, `TrainingHubView`, `HistoryView`):**
+  - Campo `<textarea>` de **Notas de la sesión** (`font-size >= 16px`) en entrenamiento activo, visible en el resumen post-entreno y en el Historial (con vista previa y edición posterior).
+  - Detección en vivo de cambios respecto a la rutina original (`Rutina al día` / `Cambios en vivo`) con botón **`Actualizar rutina`** en vivo y red de seguridad **`Actualizar rutina original con estos cambios`** en la tarjeta de cierre.
+- [x] **6.4 Compuerta Auditor QA iOS — Fase 6:**
+  - `npm run build` (`tsc -b && vite build`) + `npm run test` (`27/27` Vitest en 6 archivos) + `npm run test:e2e` (`6/6` suites WebKit `390×844 @3x` con consola limpia, ergonomía táctil, persistencia tras recarga y modo 100 % offline).

@@ -1,11 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   Calendar,
+  Check,
   ChevronDown,
   ChevronUp,
   Clock,
   Dumbbell,
   Edit3,
+  FileText,
   Trash2,
   Trophy
 } from 'lucide-react';
@@ -15,7 +17,8 @@ import {
   deleteExerciseBlockFromFinishedWorkout,
   deleteFinishedWorkout,
   deleteSetFromFinishedWorkout,
-  listFinishedWorkouts
+  listFinishedWorkouts,
+  updateFinishedWorkoutNotes
 } from '../../db/repositories/workoutRepository';
 import {
   formatPreviousSetReference,
@@ -52,6 +55,8 @@ export const HistoryView: React.FC = () => {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editingWorkoutId, setEditingWorkoutId] = useState<string | null>(null);
+  const [draftSessionNotes, setDraftSessionNotes] = useState('');
+  const [savedNotesWorkoutId, setSavedNotesWorkoutId] = useState<string | null>(null);
   const [confirmDeleteItemKey, setConfirmDeleteItemKey] = useState<string | null>(null);
 
   const workouts = useLiveQuery(async () => listFinishedWorkouts(), [], []);
@@ -108,6 +113,11 @@ export const HistoryView: React.FC = () => {
       setExpandedId(null);
       setEditingWorkoutId(null);
     }
+  };
+
+  const handleSaveSessionNotes = async (workoutId: string) => {
+    await updateFinishedWorkoutNotes(workoutId, draftSessionNotes);
+    setSavedNotesWorkoutId(workoutId);
   };
 
   return (
@@ -201,7 +211,17 @@ export const HistoryView: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Vista compacta de ejercicios si no está expandido */}
+                  {/* Vista compacta de nota de sesión y ejercicios si no está expandido */}
+                  {!isExpanded && workout.notes.trim().length > 0 && (
+                    <div
+                      data-testid={`history-session-notes-preview-${workout.id}`}
+                      className="mt-2.5 flex items-start gap-1.5 rounded-xl border border-zinc-800 bg-zinc-950/60 px-2.5 py-2 text-xs text-zinc-300"
+                    >
+                      <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-400" />
+                      <span className="line-clamp-2">{workout.notes}</span>
+                    </div>
+                  )}
+
                   {!isExpanded && (
                     <ul className="mt-3 space-y-1 text-xs text-zinc-300">
                       {workout.exercises.map((block) => {
@@ -239,9 +259,13 @@ export const HistoryView: React.FC = () => {
                         data-testid={`history-edit-toggle-${workout.id}`}
                         onClick={() => {
                           setConfirmDeleteItemKey(null);
-                          setEditingWorkoutId(
-                            editingWorkoutId === workout.id ? null : workout.id
-                          );
+                          setSavedNotesWorkoutId(null);
+                          if (editingWorkoutId === workout.id) {
+                            setEditingWorkoutId(null);
+                          } else {
+                            setDraftSessionNotes(workout.notes);
+                            setEditingWorkoutId(workout.id);
+                          }
                         }}
                         className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold ${
                           editingWorkoutId === workout.id
@@ -257,6 +281,61 @@ export const HistoryView: React.FC = () => {
                         </span>
                       </button>
                     </div>
+
+                    {/* Notas de la sesión (lectura o edición) */}
+                    {editingWorkoutId === workout.id ? (
+                      <div className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
+                        <label
+                          htmlFor={`history-notes-${workout.id}`}
+                          className="flex items-center gap-1.5 text-xs font-semibold text-zinc-300"
+                        >
+                          <FileText className="h-3.5 w-3.5 text-blue-400" />
+                          <span>Notas de la sesión</span>
+                        </label>
+                        <textarea
+                          id={`history-notes-${workout.id}`}
+                          rows={2}
+                          data-testid={`history-edit-notes-input-${workout.id}`}
+                          value={draftSessionNotes}
+                          onChange={(e) => {
+                            setDraftSessionNotes(e.target.value);
+                            if (savedNotesWorkoutId === workout.id) {
+                              setSavedNotesWorkoutId(null);
+                            }
+                          }}
+                          placeholder="Añadir o editar notas de esta sesión..."
+                          className="w-full resize-none rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          data-testid={`history-save-notes-btn-${workout.id}`}
+                          onClick={() => void handleSaveSessionNotes(workout.id)}
+                          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-blue-500/40 bg-blue-600/20 px-3 text-xs font-semibold text-blue-200 active:bg-blue-600/30"
+                        >
+                          <Check className="h-4 w-4" />
+                          <span>
+                            {savedNotesWorkoutId === workout.id
+                              ? 'Nota guardada'
+                              : 'Guardar nota de sesión'}
+                          </span>
+                        </button>
+                      </div>
+                    ) : (
+                      workout.notes.trim().length > 0 && (
+                        <div
+                          data-testid={`history-session-notes-${workout.id}`}
+                          className="rounded-xl border border-blue-500/20 bg-blue-950/20 p-3"
+                        >
+                          <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-blue-300">
+                            <FileText className="h-3.5 w-3.5" />
+                            <span>Notas de la sesión</span>
+                          </div>
+                          <p className="whitespace-pre-line text-sm text-zinc-200">
+                            {workout.notes}
+                          </p>
+                        </div>
+                      )
+                    )}
 
                     {workout.exercises.map((block) => {
                       const exName =

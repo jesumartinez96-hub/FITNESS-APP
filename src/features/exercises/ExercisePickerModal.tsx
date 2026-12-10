@@ -14,6 +14,9 @@ import { ExerciseIllustration } from './ExerciseIllustration';
 interface ExercisePickerModalProps {
   isOpen: boolean;
   title?: string;
+  selectionMode?: 'multiple' | 'single';
+  excludeExerciseId?: string;
+  confirmLabelSingle?: string;
   onClose: () => void;
   onConfirmSelection: (selectedExercises: Exercise[]) => void;
 }
@@ -21,6 +24,9 @@ interface ExercisePickerModalProps {
 export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
   isOpen,
   title = 'Añadir ejercicios',
+  selectionMode = 'multiple',
+  excludeExerciseId,
+  confirmLabelSingle = 'Reemplazar ejercicio',
   onClose,
   onConfirmSelection
 }) => {
@@ -49,6 +55,13 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
   if (!isOpen) return null;
 
   const toggleSelect = (exerciseId: string) => {
+    if (excludeExerciseId && exerciseId === excludeExerciseId) {
+      return;
+    }
+    if (selectionMode === 'single') {
+      setSelectedIds((prev) => (prev[0] === exerciseId ? [] : [exerciseId]));
+      return;
+    }
     setSelectedIds((prev) =>
       prev.includes(exerciseId)
         ? prev.filter((id) => id !== exerciseId)
@@ -144,19 +157,25 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
         <div className="min-h-0 flex-1 overflow-y-auto pb-4">
           <ul className="space-y-2">
             {filteredExercises.map((exercise) => {
-              const isSelected = selectedIds.includes(exercise.id);
+              const isExcluded = Boolean(
+                excludeExerciseId && exercise.id === excludeExerciseId
+              );
+              const isSelected = !isExcluded && selectedIds.includes(exercise.id);
               const selectionOrder = selectedIds.indexOf(exercise.id) + 1;
 
               return (
                 <li key={exercise.id}>
                   <button
                     type="button"
+                    disabled={isExcluded}
                     data-testid={`picker-item-${exercise.id}`}
                     onClick={() => toggleSelect(exercise.id)}
                     className={`flex min-h-[64px] w-full items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-left ${
-                      isSelected
-                        ? 'border-blue-500 bg-blue-600/15'
-                        : 'border-zinc-800/90 bg-zinc-900/90 active:bg-zinc-800'
+                      isExcluded
+                        ? 'cursor-not-allowed border-zinc-800/60 bg-zinc-900/40 opacity-60'
+                        : isSelected
+                          ? 'border-blue-500 bg-blue-600/15'
+                          : 'border-zinc-800/90 bg-zinc-900/90 active:bg-zinc-800'
                     }`}
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -171,15 +190,29 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                       </div>
                     </div>
 
-                    <div
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
-                        isSelected
-                          ? 'border-blue-400 bg-blue-600 text-white'
-                          : 'border-zinc-700 bg-zinc-950 text-transparent'
-                      }`}
-                    >
-                      {isSelected ? selectionOrder : <Check className="h-4 w-4" />}
-                    </div>
+                    {isExcluded ? (
+                      <span className="shrink-0 rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-1 text-[11px] font-semibold text-zinc-400">
+                        Actual
+                      </span>
+                    ) : (
+                      <div
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
+                          isSelected
+                            ? 'border-blue-400 bg-blue-600 text-white'
+                            : 'border-zinc-700 bg-zinc-950 text-transparent'
+                        }`}
+                      >
+                        {isSelected ? (
+                          selectionMode === 'single' ? (
+                            <Check className="h-4 w-4" />
+                          ) : (
+                            selectionOrder
+                          )
+                        ) : (
+                          <Check className="h-4 w-4" />
+                        )}
+                      </div>
+                    )}
                   </button>
                 </li>
               );
@@ -196,11 +229,15 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
             onClick={handleConfirm}
             className="flex min-h-12 w-full items-center justify-center rounded-xl bg-blue-600 px-4 text-base font-semibold text-white shadow-lg shadow-blue-600/25 active:bg-blue-700 disabled:bg-zinc-800 disabled:text-zinc-500 disabled:shadow-none"
           >
-            {selectedIds.length === 0
-              ? 'Selecciona al menos un ejercicio'
-              : selectedIds.length === 1
-                ? 'Añadir 1 ejercicio'
-                : `Añadir ${selectedIds.length} ejercicios`}
+            {selectionMode === 'single'
+              ? selectedIds.length === 0
+                ? 'Selecciona un ejercicio para reemplazar'
+                : confirmLabelSingle
+              : selectedIds.length === 0
+                ? 'Selecciona al menos un ejercicio'
+                : selectedIds.length === 1
+                  ? 'Añadir 1 ejercicio'
+                  : `Añadir ${selectedIds.length} ejercicios`}
           </button>
         </div>
       </div>
@@ -211,7 +248,9 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
         initialName={searchQuery.trim()}
         onClose={() => setCreateModalOpen(false)}
         onSaved={(created) => {
-          setSelectedIds((prev) => [...prev, created.id]);
+          setSelectedIds((prev) =>
+            selectionMode === 'single' ? [created.id] : [...prev, created.id]
+          );
         }}
       />
     </div>

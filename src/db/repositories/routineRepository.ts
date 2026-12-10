@@ -1,4 +1,9 @@
-import type { Routine, RoutineExerciseItem } from '../../domain/models';
+import type {
+  Routine,
+  RoutineExerciseItem,
+  WorkoutExerciseBlock
+} from '../../domain/models';
+import { buildRoutineExercisesFromWorkoutBlocks } from '../../domain/routineSync';
 import { createRoutineSetTemplate } from '../../domain/setFactories';
 import { db, type HevyLocalPWA_DB } from '../database';
 
@@ -131,4 +136,45 @@ export async function deleteRoutine(
   targetDb: HevyLocalPWA_DB = db
 ): Promise<void> {
   await targetDb.routines.delete(routineId);
+}
+
+/**
+ * Actualiza permanentemente la rutina original con las modificaciones realizadas
+ * en vivo durante un entrenamiento activo (o justo tras finalizarlo).
+ */
+export async function updateRoutineFromWorkout(
+  routineId: string,
+  input: {
+    title: string;
+    exercises: WorkoutExerciseBlock[];
+  },
+  targetDb: HevyLocalPWA_DB = db
+): Promise<Routine> {
+  if (input.exercises.length === 0) {
+    throw new Error('Añade al menos un ejercicio antes de actualizar la rutina.');
+  }
+
+  return targetDb.transaction('rw', targetDb.routines, async () => {
+    const existing = await targetDb.routines.get(routineId);
+    if (!existing) {
+      throw new Error('No se encontró la rutina original que intentas actualizar.');
+    }
+
+    const nextName =
+      input.title.trim().replace(/\s+/g, ' ') || existing.name;
+    const nextExercises = buildRoutineExercisesFromWorkoutBlocks(
+      input.exercises,
+      existing
+    );
+
+    const updated: Routine = {
+      ...existing,
+      name: nextName,
+      exercises: nextExercises,
+      updatedAt: Date.now()
+    };
+
+    await targetDb.routines.put(updated);
+    return updated;
+  });
 }

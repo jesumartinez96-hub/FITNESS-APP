@@ -1,11 +1,11 @@
 # MEMORY.md — Memoria Viva del Proyecto
 
 ## 1. Estado Actual del Proyecto
-- **Fase activa:** **Fase 5 completada al 100 % (v1.1: Imágenes estilo Hevy, +50 ejercicios hasta 108 y eliminación de series/ejercicios/rutinas superadas y aprobadas por el Auditor QA iOS)**.
+- **Fase activa:** **Fase 6 completada al 100 % (Reemplazo y reordenación de ejercicios en rutina activa, notas de sesión y actualización permanente de la rutina original en vivo aprobadas por el Auditor QA iOS)**.
 - **Estado de calidad final verificado:**
-  - `npm run build` (`tsc -b && vite build`): **0 errores**, rutas relativas `./` verificadas bajo subruta `/fuerza-app/`, precache Workbox activo (`114` recursos, `2891.27 KiB`).
-  - `npm run test` (Vitest): **21/21 tests en verde** (motor matemático Epley, series especiales, PRs, volumen mensual, cobertura visual de 108 ejercicios, siembra idempotente incremental, rutinas ilimitadas, eliminación transaccional de series/bloques en historial y backup JSON).
-  - `npm run test:e2e` (Playwright WebKit `390×844 @3x`): **5/5 suites E2E en verde** (`Fase 1`, `Fase 2`, `Fases 3-4`, `Subruta GitHub Pages /fuerza-app/` y `Fase 5`), `0` errores de consola, inputs `>= 16px`, botones `>= 44px`, `0` scroll horizontal y funcionamiento 100 % offline.
+  - `npm run build` (`tsc -b && vite build`): **0 errores**, rutas relativas `./` verificadas bajo subruta `/fuerza-app/`, precache Workbox activo (`117` recursos, `3083.63 KiB`).
+  - `npm run test` (Vitest): **27/27 tests en verde** (6 archivos: motor matemático Epley, series especiales, PRs, volumen mensual, cobertura visual de 108 ejercicios, sincronización/reemplazo/reordenación de rutina activa, siembra idempotente incremental, rutinas ilimitadas, eliminación transaccional en historial y backup JSON).
+  - `npm run test:e2e` (Playwright WebKit `390×844 @3x`): **6/6 suites E2E en verde** (`Fase 1`, `Fase 2`, `Fases 3-4`, `Subruta GitHub Pages /fuerza-app/`, `Fase 5` y `Fase 6`), `0` errores de consola, inputs `>= 16px`, botones `>= 44×44 px`, `0` scroll horizontal y funcionamiento 100 % offline.
 - **Entrega lista para el usuario:** Workflow automático `.github/workflows/deploy.yml` para GitHub Pages y guía sin tecnicismos en `GUIA_INSTALACION_IPHONE.md`.
 
 ---
@@ -95,3 +95,7 @@
   - Verificados `npm run build` (`114` recursos precacheados en Workbox, `2891.27 KiB`), `21/21` tests Vitest (incluyendo validación en disco de los 108 ejercicios) y `5/5` suites E2E WebKit `390×844` (incluyendo `/fuerza-app/` sin 404 y carga real de imágenes `naturalWidth > 100` en modo offline).
 - **2026-12-10 (Sesión 7 — Corrección de 12 Ilustraciones Reportadas con Fondo Blanco + Rojo):**
   - Corregidas las 12 ilustraciones específicas reportadas por el usuario (*Remo unilateral en polea baja a 1 mano*, *Remo en barra T*, *Remo en máquina con apoyo al pecho*, *Press inclinado en Multipower*, *Pull-through en polea baja*, *Pájaros en máquina Peck Deck inverso*, *Leñador en polea*, *Face pull en polea*, *Elevación de gemelos en Multipower*, *Donkey calf raise*, *Curl Bayesian en polea* y *Aducción de cadera con cojines entre las piernas*) en formato `.png` (`320×320`) con fondo blanco `#FFFFFF` y resaltado rojo enmascarado al cuerpo, garantizando precache offline 100 % en Workbox.
+- **2026-12-10 (Sesión 8 — Fase 6: Reemplazar y Reordenar en Rutina Activa, Notas de Sesión y Actualizar Rutina en Vivo):**
+  - Implementadas funciones puras en `src/domain/routineSync.ts` (`reorderWorkoutExercises`, `replaceExerciseInWorkoutBlock`, `buildRoutineExercisesFromWorkoutBlocks`, `hasRoutineDivergence`) y transacciones Dexie (`updateRoutineFromWorkout`, `updateFinishedWorkoutNotes`).
+  - Añadido modo de selección única en `ExercisePickerModal`, barra de acciones táctiles (`Reemplazar`, `Subir`, `Bajar`) por ejercicio en `ActiveWorkoutView`, campo de **Notas de la sesión** (en entreno activo, resumen post-entreno e historial con edición posterior) y botón **Actualizar rutina** en vivo (más opción post-entreno si quedaron cambios sin sincronizar).
+  - Superada la auditoría completa del **Auditor QA iOS**: `npm run build` (0 errores, `117` recursos precacheados), `27/27` tests Vitest y `6/6` suites E2E WebKit `390×844 @3x` (incluyendo modo 100 % offline y `/fuerza-app/`).

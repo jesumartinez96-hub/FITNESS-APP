@@ -1,16 +1,22 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   AlertCircle,
+  ArrowDown,
+  ArrowLeftRight,
+  ArrowUp,
+  Check,
   CheckCircle2,
   Clock,
   FileText,
   Plus,
+  RefreshCw,
   Sun,
   Timer,
   Trash2
 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { db } from '../../db/database';
+import { updateRoutineFromWorkout } from '../../db/repositories/routineRepository';
 import {
   createWorkoutBlockForExercise,
   discardActiveWorkout,
@@ -32,6 +38,11 @@ import type {
   WorkoutExerciseBlock
 } from '../../domain/models';
 import { evaluateSessionSetsPRs } from '../../domain/prDetector';
+import {
+  hasRoutineDivergence,
+  reorderWorkoutExercises,
+  replaceExerciseInWorkoutBlock
+} from '../../domain/routineSync';
 import { createEmptyPerformedSet } from '../../domain/setFactories';
 import { unlockAudioForIOS } from '../../services/audioAlert';
 import { syncScreenWakeLock } from '../../services/wakeLock';
@@ -86,7 +97,10 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
 
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [replacingBlockId, setReplacingBlockId] = useState<string | null>(null);
   const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [isUpdatingRoutine, setIsUpdatingRoutine] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [isFinishing, setIsFinishing] = useState(false);
   const [editingRestBlockId, setEditingRestBlockId] = useState<string | null>(
@@ -110,10 +124,35 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
 
   const settings = useLiveQuery(async () => db.appSettings.get('default'), []);
   const allExercises = useLiveQuery(async () => db.exercises.toArray(), [], []);
+  const linkedRoutine = useLiveQuery(
+    async () =>
+      workoutState.routineId
+        ? db.routines.get(workoutState.routineId)
+        : undefined,
+    [workoutState.routineId]
+  );
 
   const exercisesById = useMemo(() => {
     return new Map(allExercises.map((ex) => [ex.id, ex]));
   }, [allExercises]);
+
+  const hasLiveRoutineChanges = useMemo(() => {
+    if (!linkedRoutine) return false;
+    return hasRoutineDivergence(
+      linkedRoutine,
+      workoutState.exercises,
+      workoutState.title,
+      exercisesById
+    );
+  }, [linkedRoutine, workoutState.exercises, workoutState.title, exercisesById]);
+
+  const replacingBlock = useMemo(
+    () =>
+      replacingBlockId
+        ? workoutState.exercises.find((b) => b.id === replacingBlockId) ?? null
+        : null,
+    [replacingBlockId, workoutState.exercises]
+  );
 
   // Cronómetro de sesión basado en timestamp real (Date.now() - startedAt)
   useEffect(() => {
@@ -298,6 +337,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
   };
 
   const handleUnlinkRoutine = () => {
+    setSuccessMsg(null);
     applyWorkoutUpdate((prev) => ({
       ...prev,
       routineId: null
@@ -307,7 +347,62 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
     );
   };
 
+  const handleMoveExerciseBlock = (fromIndex: number, toIndex: number) => {
+    setSuccessMsg(null);
+    setNoticeMsg(null);
+    applyWorkoutUpdate((prev) => ({
+      ...prev,
+      exercises: reorderWorkoutExercises(prev.exercises, fromIndex, toIndex)
+    }));
+  };
+
+  const handleReplaceExercise = async (blockId: string, newExercise: Exercise) => {
+    setSuccessMsg(null);
+    setNoticeMsg(null);
+    const logsMap = await getLatestLogsByExerciseIds([newExercise.id]);
+    applyWorkoutUpdate((prev) => ({
+      ...prev,
+      exercises: prev.exercises.map((b) =>
+        b.id === blockId
+          ? replaceExerciseInWorkoutBlock(b, newExercise, logsMap[newExercise.id])
+          : b
+      )
+    }));
+    if (editingRestBlockId === blockId) setEditingRestBlockId(null);
+    if (deleteSetsBlockId === blockId) setDeleteSetsBlockId(null);
+    if (confirmRemoveBlockId === blockId) setConfirmRemoveBlockId(null);
+    setReplacingBlockId(null);
+  };
+
+  const handleUpdateOriginalRoutineLive = async () => {
+    const routineId = latestWorkoutRef.current.routineId;
+    if (!routineId) return;
+    setNoticeMsg(null);
+    setSuccessMsg(null);
+    setIsUpdatingRoutine(true);
+    try {
+      await writeQueueRef.current;
+      const current = latestWorkoutRef.current;
+      const updated = await updateRoutineFromWorkout(routineId, {
+        title: current.title,
+        exercises: current.exercises
+      });
+      setSuccessMsg(
+        `Rutina «${updated.name}» actualizada permanentemente con tus cambios.`
+      );
+    } catch (err) {
+      setNoticeMsg(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo actualizar la rutina original.'
+      );
+    } finally {
+      setIsUpdatingRoutine(false);
+    }
+  };
+
   const handleAddSelectedExercises = async (selected: Exercise[]) => {
+    setSuccessMsg(null);
     const logsMap = await getLatestLogsByExerciseIds(selected.map((e) => e.id));
     const newBlocks: WorkoutExerciseBlock[] = selected.map((ex) =>
       createWorkoutBlockForExercise(ex, logsMap[ex.id])
@@ -509,23 +604,105 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
           </button>
         </div>
 
+        {/* Notas generales de la sesión */}
+        <div className="mt-2.5 border-t border-zinc-800 pt-2.5">
+          <div className="relative">
+            <FileText className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-zinc-500" />
+            <textarea
+              rows={2}
+              data-testid="workout-session-notes"
+              aria-label="Notas de la sesión"
+              value={workoutState.notes}
+              onChange={(e) => {
+                const nextNotes = e.target.value;
+                applyWorkoutUpdate((prev) => ({ ...prev, notes: nextNotes }));
+              }}
+              placeholder="Añadir notas de la sesión (energía, sensaciones, molestias...)"
+              className="w-full resize-none rounded-xl border border-zinc-800/90 bg-zinc-950/75 py-2 pr-3 pl-9 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none"
+            />
+          </div>
+        </div>
+
         {workoutState.routineId && (
-          <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-zinc-800 pt-2.5">
-            <span className="truncate text-xs text-zinc-400">
-              Sesión iniciada desde rutina
-            </span>
-            <button
-              type="button"
-              data-testid="btn-unlink-routine"
-              onClick={handleUnlinkRoutine}
-              className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 text-xs font-semibold text-rose-300 active:bg-rose-500/20"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>Quitar rutina</span>
-            </button>
+          <div className="mt-2.5 space-y-2 border-t border-zinc-800 pt-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate text-xs text-zinc-400">
+                Sesión iniciada desde rutina
+              </span>
+              <span
+                data-testid="routine-live-status"
+                className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                  !linkedRoutine
+                    ? 'border-zinc-700 bg-zinc-800 text-zinc-400'
+                    : hasLiveRoutineChanges
+                      ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
+                      : 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300'
+                }`}
+              >
+                {!linkedRoutine
+                  ? 'Rutina eliminada'
+                  : hasLiveRoutineChanges
+                    ? 'Cambios en vivo'
+                    : 'Rutina al día'}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {linkedRoutine && (
+                <button
+                  type="button"
+                  data-testid="btn-update-routine-live"
+                  disabled={
+                    !hasLiveRoutineChanges ||
+                    workoutState.exercises.length === 0 ||
+                    isUpdatingRoutine
+                  }
+                  onClick={() => void handleUpdateOriginalRoutineLive()}
+                  className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors ${
+                    hasLiveRoutineChanges && workoutState.exercises.length > 0
+                      ? 'border-blue-500 bg-blue-600 text-white active:bg-blue-700'
+                      : 'border-zinc-800 bg-zinc-950 text-zinc-500'
+                  }`}
+                >
+                  {hasLiveRoutineChanges ? (
+                    <RefreshCw className="h-3.5 w-3.5 shrink-0" />
+                  ) : (
+                    <Check className="h-3.5 w-3.5 shrink-0" />
+                  )}
+                  <span className="truncate">
+                    {isUpdatingRoutine
+                      ? 'Actualizando...'
+                      : hasLiveRoutineChanges
+                        ? 'Actualizar rutina'
+                        : 'Rutina al día'}
+                  </span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                data-testid="btn-unlink-routine"
+                onClick={handleUnlinkRoutine}
+                className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 text-xs font-semibold text-rose-300 active:bg-rose-500/20"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Quitar rutina</span>
+              </button>
+            </div>
           </div>
         )}
       </div>
+
+      {successMsg && (
+        <div
+          role="status"
+          data-testid="workout-success-notice"
+          className="flex items-start gap-2.5 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-3.5 text-sm text-emerald-200"
+        >
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+          <span>{successMsg}</span>
+        </div>
+      )}
 
       {noticeMsg && (
         <div
@@ -616,6 +793,42 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                       )}
                     </button>
                   </div>
+                </div>
+
+                {/* Acciones rápidas del ejercicio: Reemplazar y Reordenar */}
+                <div className="mt-2.5 flex items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid={`block-${blockIdx}-replace-btn`}
+                    onClick={() => setReplacingBlockId(block.id)}
+                    aria-label={`Reemplazar ${exercise?.name ?? 'ejercicio'}`}
+                    className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-950/80 px-3 text-xs font-semibold text-zinc-200 active:bg-zinc-800"
+                  >
+                    <ArrowLeftRight className="h-4 w-4 text-blue-400" />
+                    <span>Reemplazar</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid={`block-${blockIdx}-move-up`}
+                    disabled={blockIdx === 0}
+                    onClick={() => handleMoveExerciseBlock(blockIdx, blockIdx - 1)}
+                    aria-label={`Subir ${exercise?.name ?? 'ejercicio'}`}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950/80 text-zinc-200 active:bg-zinc-800 disabled:opacity-35"
+                  >
+                    <ArrowUp className="h-4 w-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid={`block-${blockIdx}-move-down`}
+                    disabled={blockIdx === workoutState.exercises.length - 1}
+                    onClick={() => handleMoveExerciseBlock(blockIdx, blockIdx + 1)}
+                    aria-label={`Bajar ${exercise?.name ?? 'ejercicio'}`}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950/80 text-zinc-200 active:bg-zinc-800 disabled:opacity-35"
+                  >
+                    <ArrowDown className="h-4 w-4" />
+                  </button>
                 </div>
 
                 {/* Selector desplegable rápido de tiempo de descanso para este ejercicio */}
@@ -820,6 +1033,21 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
         onConfirmSelection={(selected) =>
           void handleAddSelectedExercises(selected)
         }
+      />
+
+      <ExercisePickerModal
+        isOpen={replacingBlockId !== null}
+        title="Reemplazar ejercicio"
+        selectionMode="single"
+        excludeExerciseId={replacingBlock?.exerciseId}
+        confirmLabelSingle="Reemplazar ejercicio"
+        onClose={() => setReplacingBlockId(null)}
+        onConfirmSelection={(selected) => {
+          const chosen = selected[0];
+          if (chosen && replacingBlockId) {
+            void handleReplaceExercise(replacingBlockId, chosen);
+          }
+        }}
       />
 
       <ExerciseFormModal

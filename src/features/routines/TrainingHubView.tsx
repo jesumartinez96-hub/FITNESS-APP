@@ -1,10 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  CheckCircle2,
   Copy,
   Edit3,
+  FileText,
   Infinity as InfinityIcon,
   Play,
   Plus,
+  RefreshCw,
   Trash2,
   Trophy,
   X
@@ -14,7 +17,8 @@ import { db } from '../../db/database';
 import {
   deleteRoutine,
   duplicateRoutine,
-  listRoutines
+  listRoutines,
+  updateRoutineFromWorkout
 } from '../../db/repositories/routineRepository';
 import {
   startEmptyWorkout,
@@ -22,6 +26,7 @@ import {
 } from '../../db/repositories/workoutRepository';
 import { formatWeightKg } from '../../domain/formulas';
 import type { Routine, Workout } from '../../domain/models';
+import { hasRoutineDivergence } from '../../domain/routineSync';
 import { unlockAudioForIOS } from '../../services/audioAlert';
 import { ActiveWorkoutView } from '../workout/ActiveWorkoutView';
 import { RoutineEditorModal } from './RoutineEditorModal';
@@ -54,6 +59,7 @@ export const TrainingHubView: React.FC<TrainingHubViewProps> = ({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [justCompletedWorkout, setJustCompletedWorkout] =
     useState<Workout | null>(null);
+  const [postSyncStatus, setPostSyncStatus] = useState<'idle' | 'saving' | 'done'>('idle');
 
   const activeWorkout = useLiveQuery(
     async () => db.activeWorkout.get('current'),
@@ -67,17 +73,53 @@ export const TrainingHubView: React.FC<TrainingHubViewProps> = ({
     [allExercises]
   );
 
+  const completedLinkedRoutine = useMemo(() => {
+    if (!justCompletedWorkout?.routineId) return undefined;
+    return routines.find((r) => r.id === justCompletedWorkout.routineId);
+  }, [justCompletedWorkout, routines]);
+
+  const canSyncCompletedToRoutine = useMemo(() => {
+    if (
+      !justCompletedWorkout ||
+      !completedLinkedRoutine ||
+      justCompletedWorkout.exercises.length === 0
+    ) {
+      return false;
+    }
+    return hasRoutineDivergence(
+      completedLinkedRoutine,
+      justCompletedWorkout.exercises,
+      justCompletedWorkout.title,
+      exercisesById
+    );
+  }, [justCompletedWorkout, completedLinkedRoutine, exercisesById]);
+
   // Si hay un entrenamiento en curso, mostrar de inmediato la pantalla activa
   if (activeWorkout) {
     return (
       <ActiveWorkoutView
         activeWorkout={activeWorkout}
         onWorkoutFinished={(completed) => {
+          setPostSyncStatus('idle');
           setJustCompletedWorkout(completed);
         }}
       />
     );
   }
+
+  const handleSyncCompletedWorkoutToRoutine = async () => {
+    if (!justCompletedWorkout || !completedLinkedRoutine) return;
+    setPostSyncStatus('saving');
+    try {
+      await updateRoutineFromWorkout(completedLinkedRoutine.id, {
+        title: justCompletedWorkout.title,
+        exercises: justCompletedWorkout.exercises
+      });
+      setPostSyncStatus('done');
+    } catch {
+      setPostSyncStatus('idle');
+    }
+  };
 
   const handleStartFreeWorkout = async () => {
     unlockAudioForIOS();
@@ -153,6 +195,43 @@ export const TrainingHubView: React.FC<TrainingHubViewProps> = ({
               </div>
             </div>
           </div>
+
+          {justCompletedWorkout.notes.trim().length > 0 && (
+            <div
+              data-testid="completed-summary-session-notes"
+              className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-500/20 bg-zinc-950/60 px-3 py-2 text-xs text-zinc-200"
+            >
+              <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+              <p className="whitespace-pre-line">{justCompletedWorkout.notes}</p>
+            </div>
+          )}
+
+          {canSyncCompletedToRoutine && completedLinkedRoutine && (
+            <button
+              type="button"
+              data-testid="btn-update-routine-post-workout"
+              disabled={postSyncStatus === 'saving'}
+              onClick={() => void handleSyncCompletedWorkoutToRoutine()}
+              className="mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 text-xs font-semibold text-white active:bg-blue-700 disabled:opacity-50"
+            >
+              <RefreshCw className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                {postSyncStatus === 'saving'
+                  ? 'Actualizando rutina...'
+                  : 'Actualizar rutina original con estos cambios'}
+              </span>
+            </button>
+          )}
+
+          {postSyncStatus === 'done' && !canSyncCompletedToRoutine && (
+            <div
+              data-testid="post-workout-routine-synced"
+              className="mt-3 flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-200"
+            >
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>Rutina original actualizada permanentemente</span>
+            </div>
+          )}
 
           {onOpenHistory && (
             <button
