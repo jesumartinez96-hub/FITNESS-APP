@@ -196,7 +196,7 @@ export const TrainingHubView: React.FC<TrainingHubViewProps> = ({
             </div>
           </div>
 
-          {justCompletedWorkout.notes.trim().length > 0 && (
+          {(justCompletedWorkout.notes ?? '').trim().length > 0 && (
             <div
               data-testid="completed-summary-session-notes"
               className="mt-3 flex items-start gap-2 rounded-xl border border-emerald-500/20 bg-zinc-950/60 px-3 py-2 text-xs text-zinc-200"

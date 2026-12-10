@@ -212,7 +212,7 @@ export const HistoryView: React.FC = () => {
                   </div>
 
                   {/* Vista compacta de nota de sesión y ejercicios si no está expandido */}
-                  {!isExpanded && workout.notes.trim().length > 0 && (
+                  {!isExpanded && (workout.notes ?? '').trim().length > 0 && (
                     <div
                       data-testid={`history-session-notes-preview-${workout.id}`}
                       className="mt-2.5 flex items-start gap-1.5 rounded-xl border border-zinc-800 bg-zinc-950/60 px-2.5 py-2 text-xs text-zinc-300"
@@ -263,7 +263,7 @@ export const HistoryView: React.FC = () => {
                           if (editingWorkoutId === workout.id) {
                             setEditingWorkoutId(null);
                           } else {
-                            setDraftSessionNotes(workout.notes);
+                            setDraftSessionNotes(workout.notes ?? '');
                             setEditingWorkoutId(workout.id);
                           }
                         }}
@@ -321,7 +321,7 @@ export const HistoryView: React.FC = () => {
                         </button>
                       </div>
                     ) : (
-                      workout.notes.trim().length > 0 && (
+                      (workout.notes ?? '').trim().length > 0 && (
                         <div
                           data-testid={`history-session-notes-${workout.id}`}
                           className="rounded-xl border border-blue-500/20 bg-blue-950/20 p-3"
@@ -375,7 +375,7 @@ export const HistoryView: React.FC = () => {
                               </button>
                             )}
                           </div>
-                          {block.notes.length > 0 && (
+                          {(block.notes ?? '').trim().length > 0 && (
                             <p className="mt-1 text-xs text-zinc-400">
                               Nota: {block.notes}
                             </p>

@@ -625,7 +625,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
               rows={2}
               data-testid="workout-session-notes"
               aria-label="Notas de la sesión"
-              value={workoutState.notes}
+              value={workoutState.notes ?? ''}
               onChange={(e) => {
                 const nextNotes = e.target.value;
                 applyWorkoutUpdate((prev) => ({ ...prev, notes: nextNotes }));
@@ -900,7 +900,7 @@ export const ActiveWorkoutView: React.FC<ActiveWorkoutViewProps> = ({
                   <FileText className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-zinc-500" />
                   <input
                     type="text"
-                    value={block.notes}
+                    value={block.notes ?? ''}
                     onChange={(e) => {
                       const nextNotes = e.target.value;
                       applyWorkoutUpdate((prev) => ({
