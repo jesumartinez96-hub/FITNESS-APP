@@ -1,10 +1,13 @@
 # Dependencias
 node_modules/
 
-# Compilación y PWA
+# Compilación, caché y PWA
 dist/
 dist-ssr/
 dev-dist/
+build/
+.next/
+.vite/
 
 # Testing y QA
 coverage/
@@ -15,10 +18,23 @@ playwright/.cache/
 
 # Variables de entorno y secretos (prohibido subir credenciales)
 .env
-.env.local
-.env.*.local
+.env.*
 
-# Sistema macOS y editores
+# Notas privadas, contexto interno y carpetas de agentes (prohibido subir a GitHub público)
+.agent/
+.agents/
+GEMINI.md
+MEMORY.md
+CONTEXTO_APP.md
+AGENTS.md
+ARCHITECTURE.md
+TASKS.md
+GUIA_INSTALACION_IPHONE.md
+
+# Sistema macOS, Windows y editores
 .DS_Store
+._*
+Thumbs.db
+Desktop.ini
 *.local
 *.tsbuildinfo

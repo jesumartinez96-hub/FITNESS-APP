@@ -5,7 +5,8 @@ import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 
 const ARTIFACT_DIR =
-  '/Users/jesusmartinez96/.gemini/antigravity/brain/b9cfc556-51f3-430d-99b7-5b1299d4aedb';
+  process.env.PWA_AUDIT_ARTIFACT_DIR ?? path.resolve(process.cwd(), 'test-results', 'artifacts');
+fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
 
 test.describe('Auditoría QA iOS — Fases 3 y 4 (PRs en vivo, Gráficas 1RM y Volumen Mensual, Backup JSON y Offline Final)', () => {
   test('verifica PRs en vivo sin contaminación de calentamiento, gráficas 1RM/Mensual, exportación/importación JSON y modo 100% offline', async ({

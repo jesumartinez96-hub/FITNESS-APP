@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
+import fs from 'node:fs';
 import path from 'node:path';
 
 const ARTIFACT_DIR =
-  '/Users/jesusmartinez96/.gemini/antigravity/brain/b9cfc556-51f3-430d-99b7-5b1299d4aedb';
+  process.env.PWA_AUDIT_ARTIFACT_DIR ?? path.resolve(process.cwd(), 'test-results', 'artifacts');
+fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
 
 test.describe('Auditoría QA iOS — Fase 1 (WebKit 390x844)', () => {
   test('supera ergonomía táctil, consola limpia, persistencia IndexedDB tras recarga y modo 100% offline', async ({

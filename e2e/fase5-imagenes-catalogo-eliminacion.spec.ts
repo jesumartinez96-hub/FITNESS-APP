@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
+import fs from 'node:fs';
 import path from 'node:path';
 
 const ARTIFACT_DIR =
-  '/Users/jesusmartinez96/.gemini/antigravity/brain/32951e8b-38e3-4421-95f0-2731dab1a871';
+  process.env.PWA_AUDIT_ARTIFACT_DIR ?? path.resolve(process.cwd(), 'test-results', 'artifacts');
+fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
 
 test.describe('Auditoría QA iOS — Fase 5 (Imágenes estilo Hevy, 108 Ejercicios y Eliminación en Entreno/Rutina/Historial)', () => {
   test('valida catálogo de 108 ejercicios, imágenes + mapa muscular y eliminación completa offline', async ({

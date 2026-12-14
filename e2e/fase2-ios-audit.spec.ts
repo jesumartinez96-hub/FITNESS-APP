@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
+import fs from 'node:fs';
 import path from 'node:path';
 
 const ARTIFACT_DIR =
-  '/Users/jesusmartinez96/.gemini/antigravity/brain/b9cfc556-51f3-430d-99b7-5b1299d4aedb';
+  process.env.PWA_AUDIT_ARTIFACT_DIR ?? path.resolve(process.cwd(), 'test-results', 'artifacts');
+fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
 
 test.describe('Auditoría QA iOS — Fase 2 (Rutinas, Entreno Activo, 6 Tipos de Serie, Temporizador e Historial)', () => {
   test('valida creación de rutinas sin límite, 6 tipos de serie, recarga a mitad de entreno, columna Anterior, PRs y offline', async ({
